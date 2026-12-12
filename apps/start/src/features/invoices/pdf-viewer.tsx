@@ -183,12 +183,23 @@ function releaseStill(root: HTMLElement, still: Still, onGone: () => void) {
   // offset holding, because EmbedPDF moves a fresh document to its own
   // starting position a few frames after activation.
   let steady = 0;
+  /*
+    The owner reaching for the pages ends the wait. A still cannot scroll,
+    the pages under it are hidden, and holding the old offset would pull
+    their scroll back on the next frame: the page would feel stuck.
+  */
+  const inputs = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const;
   const fade = () => {
+    for (const type of inputs)
+      root.removeEventListener(type, fade, { capture: true });
+    if (still.leaving) return;
     still.leaving = true;
     fadeStill(still, onGone);
   };
+  for (const type of inputs)
+    root.addEventListener(type, fade, { capture: true, passive: true });
   const step = () => {
-    if (!still.canvas.isConnected) return;
+    if (still.leaving || !still.canvas.isConnected) return;
     const viewport = root.querySelector<HTMLElement>('.iv-pdf-viewport');
     const zoomed = still.zoomHolds();
     if (!zoomed) steady = 0;
