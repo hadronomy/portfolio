@@ -32,6 +32,12 @@ export function Arrow({
   );
 }
 
+/*
+  Every cover is a print on the work canvas, which is the second thing on the
+  page and in the first screen on any device. A lazy cover there only waits
+  for layout to confirm what is already known, and shows a grey card while it
+  does.
+*/
 export function ProjectCover({ project }: { project: WorkProject }) {
   if (project.cover.shader) {
     return <ShaderCover project={project} shader={project.cover.shader} />;
@@ -43,7 +49,6 @@ export function ProjectCover({ project }: { project: WorkProject }) {
       alt={project.cover.alt}
       width={project.cover.width}
       height={project.cover.height}
-      loading="lazy"
       decoding="async"
       draggable={false}
     />
