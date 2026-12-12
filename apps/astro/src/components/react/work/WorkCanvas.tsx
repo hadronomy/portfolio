@@ -13,7 +13,11 @@ import CanvasPrint from '~/components/react/work/CanvasPrint';
 import { placePrints } from '~/components/react/work/canvas-layout';
 import { useCanvasGestures } from '~/components/react/work/use-canvas-gestures';
 import { useCanvasSession } from '~/components/react/work/use-canvas-session';
-import { useWorkCamera } from '~/components/react/work/use-work-camera';
+import {
+  NARROW_STAGE,
+  openingStyle,
+  useWorkCamera,
+} from '~/components/react/work/use-work-camera';
 import type { WorkProject } from '~/lib/work';
 import '~/components/react/work/canvas.css';
 
@@ -53,11 +57,11 @@ function Canvas({ projects, terrain }: Props) {
   });
   const groundX = useTransform(
     camera.x,
-    (value) => Math.tanh(value / 600) * 80,
+    (value) => Math.tanh((value - camera.home.current.x) / 600) * 80,
   );
   const groundY = useTransform(
     camera.y,
-    (value) => Math.tanh(value / 600) * 60,
+    (value) => Math.tanh((value - camera.home.current.y) / 600) * 60,
   );
 
   function choose(index: number, fromKeyboard: boolean) {
@@ -66,7 +70,7 @@ function Canvas({ projects, terrain }: Props) {
     setKeyboard(fromKeyboard);
     setHovered(null);
     const prints = placePrints(projects.length, next, spread, null);
-    if (!spread && (camera.viewport.current?.clientWidth ?? 0) >= 700)
+    if (!spread && (camera.viewport.current?.clientWidth ?? 0) >= NARROW_STAGE)
       camera.fit(fromKeyboard, prints);
     else camera.focus(next, fromKeyboard, prints);
   }
@@ -166,7 +170,13 @@ function Canvas({ projects, terrain }: Props) {
         tabIndex={0}
         data-cursor="hint"
         data-cursor-label="Drag to explore"
-        style={{ touchAction: 'pan-y pinch-zoom' }}
+        style={{
+          ...openingStyle(
+            placePrints(projects.length, initialIndex, false, null),
+            initialIndex,
+          ),
+          touchAction: 'pan-y pinch-zoom',
+        }}
         onDoubleClick={(event) => {
           if (!(event.target as Element).closest('button')) toggleSpread(false);
         }}
