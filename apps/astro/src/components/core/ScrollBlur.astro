@@ -19,28 +19,43 @@ const { edge } = Astro.props;
 
   Radii double from blur/128 up to blur, so almost all of the range sits in the
   sub-pixel end where the falloff is delicate.
+
+  Each layer is only as tall as its band plus the reach of its own blur. A
+  backdrop filter costs a pass over its whole box on every scrolled frame,
+  masked or not, and full-height layers spent most of that on rows their mask
+  throws away. A gaussian reaches about 3σ, so no pixel the mask keeps can tell
+  the shorter box from the full one, and the eight boxes together cover 259
+  rows of the strip instead of 576.
 */
 const BLUR = 10;
+const HEIGHT = 72;
+const LAYERS = 8;
+const BAND = HEIGHT / LAYERS;
 
-const STEPS = [
-  'rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 1) 12.5%, rgba(0, 0, 0, 1) 25%, rgba(0, 0, 0, 0) 37.5%',
-  'rgba(0, 0, 0, 0) 12.5%, rgba(0, 0, 0, 1) 25%, rgba(0, 0, 0, 1) 37.5%, rgba(0, 0, 0, 0) 50%',
-  'rgba(0, 0, 0, 0) 25%, rgba(0, 0, 0, 1) 37.5%, rgba(0, 0, 0, 1) 50%, rgba(0, 0, 0, 0) 62.5%',
-  'rgba(0, 0, 0, 0) 37.5%, rgba(0, 0, 0, 1) 50%, rgba(0, 0, 0, 1) 62.5%, rgba(0, 0, 0, 0) 75%',
-  'rgba(0, 0, 0, 0) 50%, rgba(0, 0, 0, 1) 62.5%, rgba(0, 0, 0, 1) 75%, rgba(0, 0, 0, 0) 87.5%',
-  'rgba(0, 0, 0, 0) 62.5%, rgba(0, 0, 0, 1) 75%, rgba(0, 0, 0, 1) 87.5%, rgba(0, 0, 0, 0) 100%',
-  'rgba(0, 0, 0, 0) 75%, rgba(0, 0, 0, 1) 87.5%, rgba(0, 0, 0, 1) 100%',
-  'rgba(0, 0, 0, 0) 87.5%, rgba(0, 0, 0, 1) 100%',
-];
-
-// Blur has to grow towards the screen edge, so the axis flips per side.
+// Positions run from the strip's inner side (0) out to the screen edge
+// (HEIGHT): blur grows towards the edge, so the axis flips per side.
 const direction = edge === 'top' ? 'to top' : 'to bottom';
+const inner = edge === 'top' ? 'bottom' : 'top';
 
-const layers = STEPS.map((gradient, index) => ({
-  blur: BLUR / 2 ** (STEPS.length - 1 - index),
-  mask: `linear-gradient(${direction}, ${gradient})`,
-  z: index + 1,
-}));
+const layers = Array.from({ length: LAYERS }, (_, index) => {
+  const blur = BLUR / 2 ** (LAYERS - 1 - index);
+  // Transparent, opaque, opaque, transparent; the stops past the edge drop.
+  const stops = [0, 1, 1, 0]
+    .map((alpha, step) => ({ alpha, at: (index + step) * BAND }))
+    .filter((stop) => stop.at <= HEIGHT);
+  const reach = Math.ceil(3 * blur);
+  const start = Math.max(0, stops[0].at - reach);
+  const end = Math.min(HEIGHT, stops.at(-1)!.at + reach);
+  const gradient = stops
+    .map((stop) => `rgba(0, 0, 0, ${stop.alpha}) ${stop.at - start}px`)
+    .join(', ');
+  return {
+    blur,
+    box: `${inner}: ${start}px; height: ${end - start}px;`,
+    mask: `linear-gradient(${direction}, ${gradient})`,
+    z: index + 1,
+  };
+});
 ---
 
 <div
@@ -51,8 +66,8 @@ const layers = STEPS.map((gradient, index) => ({
   {
     layers.map((layer) => (
       <div
-        class="pointer-events-none absolute inset-0"
-        style={`z-index: ${layer.z}; backdrop-filter: blur(${layer.blur}px); -webkit-backdrop-filter: blur(${layer.blur}px); mask-image: ${layer.mask}; -webkit-mask-image: ${layer.mask};`}
+        class="pointer-events-none absolute inset-x-0"
+        style={`${layer.box} z-index: ${layer.z}; backdrop-filter: blur(${layer.blur}px); -webkit-backdrop-filter: blur(${layer.blur}px); mask-image: ${layer.mask}; -webkit-mask-image: ${layer.mask};`}
       />
     ))
   }
@@ -75,36 +90,64 @@ const layers = STEPS.map((gradient, index) => ({
   .scroll-blur[data-visible] {
     opacity: 1;
   }
+
+  /*
+    Out of the render tree, not just transparent, while a finger scrolls the
+    page. On a phone GPU any backdrop filter on screen makes the whole frame
+    render into a copy it can read back, which nearly doubles the GPU's work
+    per frame; the fling then outruns the page's tiles and shows blank
+    screen. A transparent or hidden strip still keeps part of that cost, and
+    only leaving the tree drops all of it. It goes the moment the scroll
+    starts, while the eye follows the moving content, and fades back in once
+    the page is at rest.
+  */
+  .scroll-blur[data-touch-scrolling] {
+    display: none;
+  }
+
+  @starting-style {
+    .scroll-blur[data-visible] {
+      opacity: 0;
+    }
+  }
 </style>
 
 <script>
+  import { isTouchScrolling, onTouchScroll } from '~/lib/touch-scroll';
+
   const THRESHOLD = 24;
 
   let frame = 0;
+  let top: HTMLElement | null = null;
+  let bottom: HTMLElement | null = null;
 
+  /*
+    Runs once per scrolled frame. `toggleAttribute` with a force is a no-op
+    when the attribute already agrees, so a frame that crosses no threshold
+    invalidates no style.
+  */
   const update = () => {
     frame = 0;
-
-    const top = document.querySelector<HTMLElement>(
-      '.scroll-blur[data-edge="top"]',
-    );
-    const bottom = document.querySelector<HTMLElement>(
-      '.scroll-blur[data-edge="bottom"]',
-    );
 
     const y = window.scrollY;
     const max = document.documentElement.scrollHeight - window.innerHeight;
 
-    if (top) {
-      if (y > THRESHOLD) top.dataset.visible = '';
-      else delete top.dataset.visible;
-    }
+    top?.toggleAttribute('data-visible', y > THRESHOLD);
+    // Hidden once the page bottom is reached; there is nothing left to fade.
+    bottom?.toggleAttribute('data-visible', max - y > THRESHOLD);
+  };
 
-    if (bottom) {
-      // Hidden once the page bottom is reached; there is nothing left to fade.
-      if (max - y > THRESHOLD) bottom.dataset.visible = '';
-      else delete bottom.dataset.visible;
-    }
+  const rest = (scrolling: boolean) => {
+    top?.toggleAttribute('data-touch-scrolling', scrolling);
+    bottom?.toggleAttribute('data-touch-scrolling', scrolling);
+  };
+
+  // A navigation swaps the body, and both strips with it.
+  const bind = () => {
+    top = document.querySelector('.scroll-blur[data-edge="top"]');
+    bottom = document.querySelector('.scroll-blur[data-edge="bottom"]');
+    update();
+    rest(isTouchScrolling());
   };
 
   const schedule = () => {
@@ -114,6 +157,7 @@ const layers = STEPS.map((gradient, index) => ({
 
   addEventListener('scroll', schedule, { passive: true });
   addEventListener('resize', schedule, { passive: true });
-  document.addEventListener('astro:page-load', update);
-  update();
+  onTouchScroll(rest);
+  document.addEventListener('astro:page-load', bind);
+  bind();
 </script>
