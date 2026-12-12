@@ -26,7 +26,12 @@ export const profile = {
    * each one says and how it appears is in `~/lib/status`.
    */
   status: 'available' satisfies Status,
-  avatar: 'https://github.com/hadronomy.png',
+  /*
+    GitHub's avatar host directly. The `github.com/<user>.png` address
+    redirects here, which costs the first paint a second connection and a
+    round trip; this host also serves the picture at any size through `s`.
+  */
+  avatar: 'https://avatars.githubusercontent.com/u/17086478?v=4',
   intro:
     'I build web applications, product interfaces, and the systems behind them, with a particular interest in agentic AI. Most of my work is open source. Based in the Canary Islands, Spain, I am available for projects with teams across Europe.',
 } as const;

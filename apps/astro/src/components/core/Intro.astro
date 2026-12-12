@@ -13,12 +13,14 @@ const look = lookOf(profile.status);
   <div class="flex items-center gap-4">
     <div class="relative shrink-0">
       <img
-        src={profile.avatar}
+        src={`${profile.avatar}&s=112`}
+        srcset={`${profile.avatar}&s=56 1x, ${profile.avatar}&s=112 2x, ${profile.avatar}&s=168 3x`}
         alt=""
         width="56"
         height="56"
         class="size-14 rounded-[12px] object-cover"
         loading="eager"
+        fetchpriority="high"
       />
       {/*
         The ring is drawn in the page background rather than white so the dot
