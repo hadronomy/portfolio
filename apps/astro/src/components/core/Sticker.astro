@@ -337,7 +337,13 @@ const pad = Math.ceil(corner + size * 0.05);
     inset: 0;
     width: var(--s);
     height: var(--s);
-    touch-action: none;
+    /*
+      A finger that starts upwards or downwards is scrolling past the stack,
+      and the page keeps it. One that starts sideways gets the sticker, and
+      the browser leaves that whole gesture alone, so the drag is still free
+      in both directions once it has begun.
+    */
+    touch-action: pan-y;
     -webkit-tap-highlight-color: transparent;
 
     /*
@@ -617,6 +623,7 @@ const pad = Math.ceil(corner + size * 0.05);
     lastX: number;
     origin: Placement;
     current: Placement;
+    lifted: boolean;
   } | null = null;
 
   /** The most recently grabbed sticker sits above the rest, as a real one would. */
@@ -702,6 +709,12 @@ const pad = Math.ceil(corner + size * 0.05);
 
   const nearHome = (p: Placement) => Math.hypot(p.x, p.y) <= SNAP_PX;
 
+  const lift = (grab: NonNullable<typeof held>) => {
+    grab.lifted = true;
+    grab.art.dataset.dragging = '';
+    grab.el.style.zIndex = String(++topmost);
+  };
+
   document.addEventListener('pointerdown', (event) => {
     /*
       The sticker, not the slot it belongs to. Once a sticker has been moved
@@ -727,6 +740,7 @@ const pad = Math.ceil(corner + size * 0.05);
       lastX: event.clientX,
       origin,
       current: origin,
+      lifted: false,
     };
 
     // Capture keeps the drag alive if the pointer leaves the sticker, but it
@@ -736,8 +750,9 @@ const pad = Math.ceil(corner + size * 0.05);
       art.setPointerCapture(event.pointerId);
     } catch {}
 
-    art.dataset.dragging = '';
-    el.style.zIndex = String(++topmost);
+    // A touch may still turn out to be a scroll, so it lifts on its first
+    // move rather than on contact.
+    if (event.pointerType !== 'touch') lift(held);
   });
 
   document.addEventListener('pointermove', (event) => {
@@ -747,6 +762,7 @@ const pad = Math.ceil(corner + size * 0.05);
     }
 
     if (event.pointerId !== held.pointerId) return;
+    if (!held.lifted) lift(held);
 
     // Tilt follows how fast the pointer moves sideways, not how far it has
     // travelled — that is what gives the sticker a sense of weight.
@@ -782,6 +798,13 @@ const pad = Math.ceil(corner + size * 0.05);
     } catch {}
 
     if (!id) return;
+
+    // A cancelled gesture is one the page took for a scroll: the sticker goes
+    // back exactly where it was picked up.
+    if (event.type === 'pointercancel') {
+      render(slot, placements.get()[id], false);
+      return;
+    }
 
     // Let go near the hole and it drops back in; anywhere else it stays put.
     if (nearHome(current)) {
