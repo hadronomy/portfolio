@@ -1,4 +1,5 @@
 ---
+import { icons as tabler } from '@iconify-json/tabler';
 import { Icon } from 'astro-icon/components';
 import Section from '~/components/core/Section.astro';
 import Shortcut from '~/components/core/Shortcut.astro';
@@ -7,6 +8,13 @@ import { profile } from '~/lib/profile';
 import { lookOf } from '~/lib/status';
 
 const look = lookOf(profile.status);
+
+const BADGE = 'rosette-discount-check-filled';
+// The mark's own silhouette, so the sweep lights the rosette and nothing
+// around it; on a dark page a round clip shows as a grey arc beside it.
+const badgeMask = `url("data:image/svg+xml,${encodeURIComponent(
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${tabler.width ?? 24} ${tabler.height ?? 24}">${tabler.icons[BADGE].body}</svg>`,
+)}")`;
 ---
 
 <Section id="intro" gap={24}>
@@ -46,10 +54,14 @@ const look = lookOf(profile.status);
             the same idea done in one element. */}
         <span class="badge relative inline-flex size-5 shrink-0">
           <Icon
-            name="tabler:rosette-discount-check-filled"
+            name={`tabler:${BADGE}`}
             class="size-5 text-[rgb(29,155,240)]"
             aria-hidden="true"
           />
+          <span
+            class="badge-sweep"
+            style={`--badge-mask:${badgeMask}`}
+            aria-hidden="true"></span>
         </span>
       </div>
       <p class="type-body text-muted-foreground">{profile.role}</p>
@@ -66,38 +78,54 @@ const look = lookOf(profile.status);
 </Section>
 
 <style>
-  /* A highlight travelling across the mark, masked to the badge itself so it
-     never leaks a rectangle over the name beside it. */
-  .badge::after {
-    content: '';
+  /*
+    A highlight travelling across the mark, masked to the mark's silhouette so
+    it never leaks over the page around it.
+
+    The band moves by `transform` on an element three times the badge's width,
+    the same path a `background-position` sweep from 150% to -50% takes over a
+    300% background. Moving a background repaints the page on every frame,
+    even with the badge scrolled far out of view; a transform runs on the
+    compositor and repaints nothing. The blend and the mask stay on the
+    wrapper, so the band still overlays whatever lies under the badge.
+  */
+  .badge-sweep {
     position: absolute;
     inset: 0;
-    border-radius: 999px;
+    overflow: hidden;
+    mix-blend-mode: overlay;
+    pointer-events: none;
+    mask: var(--badge-mask) center / 100% 100% no-repeat;
+  }
+
+  .badge-sweep::before {
+    content: '';
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 300%;
     background: linear-gradient(
       110deg,
       transparent 40%,
       rgb(255 255 255 / 0.75) 50%,
       transparent 60%
     );
-    background-size: 300% 100%;
+    transform: translateX(-100%);
     animation: badge-sweep 4.5s ease-in-out infinite;
-    mix-blend-mode: overlay;
   }
 
   @keyframes badge-sweep {
     0%,
     65% {
-      background-position: 150% 0;
+      transform: translateX(-100%);
     }
     100% {
-      background-position: -50% 0;
+      transform: translateX(calc(100% / 3));
     }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .badge::after {
-      animation: none;
-      opacity: 0;
+    .badge-sweep {
+      display: none;
     }
   }
 </style>
