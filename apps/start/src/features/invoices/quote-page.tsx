@@ -560,6 +560,12 @@ function useDock(
     from: number;
     moved: boolean;
   } | null>(null);
+  /*
+    How far the ticket travels between open and docked. Kept from the last
+    measure, because a drag needs it on every move, and reading it there
+    would force a style pass right after the previous move's transform.
+  */
+  const travel = useRef(0);
 
   // How far down a docked ticket sits, so only its face shows; and on a
   // wide screen, where it sticks: at the top while it fits the screen, at
@@ -569,6 +575,7 @@ function useDock(
     const top = face.current;
     if (!node || !top) return;
     const measure = () => {
+      travel.current = node.offsetHeight - top.offsetHeight;
       // The room reads it too, to leave the docked face room at the end.
       for (const holder of [node, node.parentElement])
         holder?.style.setProperty('--face', `${top.offsetHeight}px`);
@@ -609,8 +616,7 @@ function useDock(
     enabled: docked && open,
   });
 
-  const closedOffset = () =>
-    (ticket.current?.offsetHeight ?? 0) - (face.current?.offsetHeight ?? 0);
+  const closedOffset = () => travel.current;
 
   const onPointerDown = (event: ReactPointerEvent<HTMLElement>) => {
     if (!docked || drag.current) return;
