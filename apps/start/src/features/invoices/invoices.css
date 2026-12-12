@@ -3318,10 +3318,12 @@ body:has(.iv-dock) .iv-toast-region {
    track with a 3px cut between neighbours, centred on each boundary; a
    seam's grip sits in that cut, so what the owner drags is exactly where
    the money divides. */
+/* Only the seams drag, and they claim the finger themselves; anywhere else a
+   vertical swipe scrolls the form the strip sits in. */
 .iv-strip {
   --cut: 1.5px;
   user-select: none;
-  touch-action: none;
+  touch-action: pan-y;
 }
 .iv-strip-track {
   position: relative;

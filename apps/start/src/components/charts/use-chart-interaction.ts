@@ -274,6 +274,13 @@ export function useChartInteraction({
 
   const handleTouchMove = useCallback(
     (event: React.TouchEvent<SVGGElement>) => {
+      // A move the page cannot cancel is one the browser has taken for a
+      // vertical scroll, so the finger is reading the page, not the chart.
+      if (!event.cancelable) {
+        clearTooltip();
+        setSelection(null);
+        return;
+      }
       if (event.touches.length === 1) {
         event.preventDefault();
         const chartX = getChartX(event, 0);
@@ -303,7 +310,13 @@ export function useChartInteraction({
         });
       }
     },
-    [getChartX, resolveTooltipFromX, resolveIndexFromX, scheduleTooltip],
+    [
+      getChartX,
+      resolveTooltipFromX,
+      resolveIndexFromX,
+      scheduleTooltip,
+      clearTooltip,
+    ],
   );
 
   const handleTouchEnd = useCallback(() => {
@@ -337,12 +350,18 @@ export function useChartInteraction({
         onTouchStart: handleTouchStart,
         onTouchMove: handleTouchMove,
         onTouchEnd: handleTouchEnd,
+        onTouchCancel: handleTouchEnd,
       }
     : {};
 
+  /*
+    Vertical pans stay with the page: a chart inside a scrolling form must
+    not trap the finger. Taps and horizontal scrubs still reach the handlers
+    above.
+  */
   const interactionStyle: React.CSSProperties = {
     cursor: canInteract ? 'crosshair' : 'default',
-    touchAction: 'none',
+    touchAction: 'pan-y',
   };
 
   return {
