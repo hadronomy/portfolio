@@ -10,6 +10,7 @@ import {
   type Surface,
   surface,
 } from 'vgpu';
+import { onTouchScroll } from '~/lib/touch-scroll';
 
 /**
  * Drives every live shader cover on the page from one device and one loop.
@@ -28,16 +29,41 @@ import {
 interface Cover {
   readonly surface: Surface;
   readonly pass: Effect;
-  /** Set by the component: a cover scrolled out of view is not drawn. */
+  /** Set by the component: a cover outside the viewport is not drawn. */
   visible: boolean;
+  /**
+   * The canvas holds no frame of the current size yet: it is new, or it was
+   * just resized, which clears it. A stale cover draws once whatever else is
+   * going on, so a canvas is never shown empty.
+   */
+  stale: boolean;
+  /**
+   * Shader time of this cover. It starts at the poster's moment, so the live
+   * canvas fades in over the very frame the poster froze, and it only runs
+   * while the cover is on screen and animating, so it resumes where it was
+   * left instead of jumping ahead.
+   */
+  time: number;
 }
 
 /** Ambient art, not a game. Half rate is invisible here and costs half. */
 const FRAME_RATE = 30;
 
+/*
+  A phone GPU that shades three covers while it composites a fling drops
+  about a quarter of the fling's frames; with the covers still it drops almost
+  none. So the covers hold their frame while a finger scrolls the page, and
+  the clock holds with them: they pick up the same motion where they left it,
+  never a jump ahead. The eye is on content in flight, where a slow ambient
+  drift cannot be seen anyway.
+*/
+
 const covers = new Set<Cover>();
 let gpuPromise: Promise<Gpu> | undefined;
+let device: Gpu | undefined;
 let loop: FrameLoopHandle | undefined;
+let scrolling = false;
+let watchingScroll = false;
 
 /**
  * Whether this browser can run a live cover at all.
@@ -49,36 +75,78 @@ export function supportsShaderCovers(): boolean {
   return typeof navigator !== 'undefined' && 'gpu' in navigator;
 }
 
+function wanted(cover: Cover) {
+  return cover.stale || (cover.visible && !scrolling);
+}
+
+/**
+ * Runs the loop only while some cover has a frame to draw. A stopped loop
+ * costs nothing, where a running one with every cover hidden still spends a
+ * frame callback and an empty submit thirty times a second.
+ */
+function schedule() {
+  const run = [...covers].some(wanted);
+  if (run && !loop && device) startLoop(device);
+  else if (!run && loop) {
+    loop.stop();
+    loop = undefined;
+  }
+}
+
 function startLoop(gpu: Gpu) {
-  if (loop) return;
   const time = clock(gpu);
+  // The first tick's delta measures the whole time the loop was stopped,
+  // which no cover was showing.
+  let resumed = true;
   loop = frameLoop(
     gpu,
     (frame) => {
+      const step = resumed || scrolling ? 0 : time.deltaTime;
+      resumed = false;
       for (const cover of covers) {
-        if (!cover.visible) continue;
-        cover.pass.set({ params: { time: time.time } });
+        if (!wanted(cover)) continue;
+        // A frame drawn only to refill a canvas shows the moment it held.
+        if (!cover.stale && cover.visible) cover.time += step;
+        cover.stale = false;
+        cover.pass.set({ params: { time: cover.time } });
         frame.pass(cover.surface, cover.pass);
       }
+      // A frame drawn only to fill a stale canvas may leave nothing to run.
+      queueMicrotask(schedule);
     },
     { fps: FRAME_RATE },
   );
+}
+
+function watchScroll() {
+  if (watchingScroll) return;
+  watchingScroll = true;
+  onTouchScroll((now) => {
+    scrolling = now;
+    schedule();
+  });
 }
 
 /**
  * Starts drawing `source` into `canvas`. Returns a handle whose `dispose`
  * releases the surface and, once the last cover is gone, the device itself.
  *
- * The returned promise resolves after the first frame has been drawn, so a
- * caller can reveal the canvas without showing an empty one first.
+ * The cover starts hidden: the component reports what it can see through
+ * `setVisible`. Its first frame is drawn on the next tick whether it is
+ * visible or not, so the canvas has a picture by the time a caller fades it
+ * in.
  */
 export async function registerShaderCover(
   canvas: HTMLCanvasElement,
   source: ShaderSource,
   label: string,
+  /** The shader time the cover's poster was rendered at. */
+  posterTime: number,
 ): Promise<{ dispose: () => void; setVisible: (visible: boolean) => void }> {
   gpuPromise ??= init();
   const gpu = await gpuPromise;
+  device = gpu;
+  watchScroll();
 
   const canvasSurface = surface(gpu, canvas, {
     label,
@@ -93,19 +161,23 @@ export async function registerShaderCover(
       label,
       set: {
         params: {
-          time: 0,
+          time: posterTime,
           aspect: canvasSurface.size[0] / canvasSurface.size[1],
           pixel: 1 / canvasSurface.size[1],
         },
       },
     }),
-    visible: true,
+    visible: false,
+    stale: true,
+    time: posterTime,
   };
 
   // Aspect and pixel size are size-class values: they change when the print
   // is resized and at no other time, so they stay out of the frame loop.
   canvasSurface.onResize(({ width, height }) => {
     cover.pass.set({ params: { aspect: width / height, pixel: 1 / height } });
+    cover.stale = true;
+    schedule();
   });
 
   // Pre-warm the pipeline for the format this surface presents. Compiling
@@ -115,22 +187,22 @@ export async function registerShaderCover(
   await cover.pass.compile({ colors: [canvasSurface.format] });
 
   covers.add(cover);
-  startLoop(gpu);
+  schedule();
 
   return {
     setVisible(visible) {
+      if (cover.visible === visible) return;
       cover.visible = visible;
+      schedule();
     },
     dispose() {
       covers.delete(cover);
       canvasSurface.dispose();
-      if (covers.size > 0) return;
       // The loop stops with the last cover, but the device stays for the life
       // of the page. Tearing it down here would race every registration still
       // in flight for another cover — and on a client-side navigation the next
       // page's covers would only have to pay for a new one.
-      loop?.stop();
-      loop = undefined;
+      schedule();
     },
   };
 }

@@ -1,6 +1,6 @@
 import { useReducedMotion } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
-import type { ShaderCoverId } from '~/lib/shader-covers';
+import { type ShaderCoverId, shaderCovers } from '~/lib/shader-covers';
 import type { WorkProject } from '~/lib/work';
 
 /**
@@ -19,6 +19,10 @@ const sources: Record<ShaderCoverId, () => Promise<{ default: unknown }>> = {
   ram: () => import('~/shaders/ram.wgsl'),
   routes: () => import('~/shaders/routes.wgsl'),
 };
+
+const posterTimes = Object.fromEntries(
+  shaderCovers.map((cover) => [cover.id, cover.posterTime]),
+) as Record<ShaderCoverId, number>;
 
 /**
  * Serialises the work for one canvas.
@@ -64,16 +68,27 @@ export default function ShaderCover({
     let disposed = false;
     let started = false;
     let handle: CoverHandle | undefined;
+    /*
+      Setup starts 200px early, so the renderer and the shader have arrived
+      by the time the print does. Drawing waits until the print is on screen.
+      `inView` holds the latest answer while setup runs, so a print flung
+      past in the meantime is not registered as visible.
+    */
+    let inView = false;
+
+    const view = new IntersectionObserver(([entry]) => {
+      if (!entry) return;
+      inView = entry.isIntersecting;
+      handle?.setVisible(inView);
+    });
+    view.observe(element);
 
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (!entry) return;
-        if (handle) {
-          handle.setVisible(entry.isIntersecting);
-          return;
-        }
         if (started || !entry.isIntersecting) return;
         started = true;
+        observer.disconnect();
 
         void enqueue(target, async () => {
           if (disposed) return;
@@ -95,6 +110,7 @@ export default function ShaderCover({
                 typeof runtime.registerShaderCover
               >[1],
               `${project.id} cover`,
+              posterTimes[shader],
             );
           } catch {
             // A device that refuses to start is not worth surfacing: the
@@ -106,6 +122,7 @@ export default function ShaderCover({
             handle = undefined;
             return;
           }
+          handle.setVisible(inView);
           setLive(true);
         });
       },
@@ -116,6 +133,7 @@ export default function ShaderCover({
     return () => {
       disposed = true;
       observer.disconnect();
+      view.disconnect();
       setLive(false);
       void enqueue(target, () => {
         handle?.dispose();
@@ -132,7 +150,6 @@ export default function ShaderCover({
         alt={project.cover.alt}
         width={project.cover.width}
         height={project.cover.height}
-        loading="lazy"
         decoding="async"
         draggable={false}
       />
