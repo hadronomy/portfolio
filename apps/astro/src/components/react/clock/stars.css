@@ -1,0 +1,176 @@
+.teide-stars {
+  position: absolute;
+  inset: 0;
+}
+.teide-stars::before,
+.teide-stars i,
+.teide-stars i::after,
+.meteor {
+  content: '';
+  position: absolute;
+  width: 2px;
+  height: 2px;
+}
+/* Dim stars stay still so a glint has a fixed point of reference. */
+.teide-stars::before {
+  color: #7794c9;
+  box-shadow:
+    8px 20px,
+    22px 4px,
+    40px 18px,
+    48px 6px,
+    66px 10px,
+    82px 26px,
+    90px 44px,
+    96px 34px,
+    106px 18px,
+    118px 28px,
+    134px 8px,
+    142px 42px,
+    158px 28px,
+    170px 10px,
+    182px 36px,
+    192px 24px,
+    204px 12px,
+    218px 34px,
+    232px 8px,
+    242px 44px,
+    260px 6px,
+    278px 40px,
+    286px 14px,
+    290px 16px,
+    304px 32px,
+    30px 34px,
+    52px 50px,
+    90px 56px,
+    112px 52px,
+    130px 40px,
+    148px 26px,
+    170px 38px,
+    174px 40px,
+    162px 46px,
+    202px 24px,
+    254px 44px,
+    274px 58px,
+    282px 26px,
+    288px 36px,
+    196px 42px,
+    134px 24px,
+    96px 16px,
+    46px 8px,
+    148px 4px,
+    208px 26px,
+    230px 40px,
+    254px 20px;
+}
+.teide-stars i {
+  background: #faedce;
+}
+.teide-stars i:nth-child(even) {
+  background: #c1e6ff;
+}
+.teide-stars i::after {
+  inset: 0;
+  animation: inherit;
+  opacity: 0;
+  color: #fff6d8;
+  box-shadow:
+    -2px 0,
+    2px 0,
+    0 2px,
+    0 -2px;
+}
+.teide-stars i:nth-child(5n)::after {
+  opacity: 0.72;
+}
+.meteor {
+  opacity: 0;
+  top: 8px;
+  left: 212px;
+  background: #fffce2;
+  box-shadow:
+    2px 0 #fef6c6,
+    4px -2px #c2e6ff,
+    6px -2px #b5dbff,
+    8px -4px #a5cdffcb,
+    10px -4px #9dcaffb8,
+    12px -6px #9dcaff94,
+    14px -6px #9dcaff85,
+    16px -8px #9dcaff6a,
+    18px -8px #9dcaff54,
+    20px -10px #9dcaff45,
+    22px -10px #9dcaff30,
+    24px -12px #9dcaff1a;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .teide-stars i {
+    animation-name: starlight;
+    animation-timing-function: steps(4);
+    animation-iteration-count: infinite;
+  }
+  .teide-stars i::after {
+    animation-name: sparkle;
+  }
+  .meteor {
+    animation: meteor-flight 17s 1.8s infinite;
+  }
+}
+
+@keyframes starlight {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  18%,
+  28% {
+    opacity: 1;
+  }
+  38% {
+    opacity: 0.68;
+  }
+  50% {
+    opacity: 0.84;
+  }
+  71% {
+    opacity: 0.34;
+  }
+  86% {
+    opacity: 0.73;
+  }
+}
+@keyframes sparkle {
+  0%,
+  17%,
+  29%,
+  100% {
+    opacity: 0;
+  }
+  21% {
+    opacity: 0.9;
+  }
+  24% {
+    opacity: 0.4;
+  }
+}
+@keyframes meteor-flight {
+  0% {
+    transform: translate(0);
+    opacity: 0;
+    animation-timing-function: steps(4);
+  }
+  .8% {
+    transform: translate(-16px, 8px);
+    opacity: 1;
+    animation-timing-function: steps(6);
+  }
+  2% {
+    transform: translate(-40px, 20px);
+    opacity: 0.95;
+    animation-timing-function: steps(6);
+  }
+  3.2%,
+  100% {
+    transform: translate(-64px, 32px);
+    opacity: 0;
+  }
+}

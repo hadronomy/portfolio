@@ -1,13 +1,21 @@
 ---
+import type { AstroComponentFactory } from 'astro/runtime/server/index.js';
 import { Icon } from 'astro-icon/components';
+import type { MarkdownHeading } from 'astro';
 import { Image } from 'astro:assets';
+import Contents from '~/components/mdx/Contents.astro';
+import Byline from '~/components/mdx/Byline.astro';
+import { writingPalette } from '~/components/mdx/ink';
+import TagList from '~/components/mdx/TagList.astro';
+import { collectTags } from '~/lib/tags';
+import { typographyAttributes } from '~/components/mdx/typography';
 import Overline from '~/components/core/Overline.astro';
 import Section from '~/components/core/Section.astro';
 import WritingList from '~/components/core/WritingList.astro';
 import Layout from '~/layouts/Layout.astro';
 import { profile } from '~/lib/profile';
 import { breadcrumbData, pageUrl, person } from '~/lib/seo';
-import { getPosts, longDate, type Post, readingMinutes, wordCount } from '~/lib/posts';
+import { getPosts, postDate, type Post, readingMinutes } from '~/lib/posts';
 
 // KaTeX, twoslash and the article styles load with this layout rather than
 // globally, so no other page pays for them.
@@ -17,15 +25,23 @@ import '~/styles/twoslash.css';
 
 interface Props {
   post: Post;
+  headings: MarkdownHeading[];
+  illustration?: AstroComponentFactory;
 }
 
-const { post } = Astro.props;
+const { post, headings, illustration: Illustration } = Astro.props;
 const { title, description, pubDate, updatedDate, heroImage, state } = post.data;
+const { code, link, quote } = post.data.typography ?? {};
+const typeStyles = typographyAttributes({
+  code: { kind: 'inset', ...code },
+  link: { kind: 'slip', color: 'sky', ...link },
+  quote,
+});
 const url = pageUrl(`/blog/${post.id}/`);
 
-const words = wordCount(post.body);
-
-const more = (await getPosts()).filter((entry) => entry.id !== post.id).slice(0, 4);
+const posts = await getPosts();
+const topics = collectTags(posts, post.data.tags);
+const more = posts.filter((entry) => entry.id !== post.id).slice(0, 4);
 ---
 
 <Layout
@@ -55,6 +71,7 @@ const more = (await getPosts()).filter((entry) => entry.id !== post.id).slice(0,
           '@id': `${url}#article`,
           url,
           headline: title,
+          keywords: post.data.tags,
           description,
           image: [new URL(heroImage.src, Astro.site).href],
           datePublished: pubDate.toISOString(),
@@ -71,69 +88,145 @@ const more = (await getPosts()).filter((entry) => entry.id !== post.id).slice(0,
       ]
     : []}
 >
-  <article>
-    <Section gap={24}>
-      <nav aria-label="Breadcrumb" class="type-body-sm text-muted-foreground">
-        <a href="/" class="hover:text-foreground">Home</a> / <a
-          href="/blog/"
-          class="hover:text-foreground">Writing</a
-        > / {title}
+  <article class="essay" style={writingPalette}>
+    <header>
+      {
+        Illustration ? (
+          <Illustration />
+        ) : (
+          <Image
+            src={heroImage}
+            alt={post.data.heroImageAlt ?? title}
+            widths={[480, 800, 1200, 1600]}
+            sizes="(max-width: 816px) calc(100vw - 32px), 784px"
+            loading="eager"
+            fetchpriority="high"
+            class="mx-auto h-auto w-[calc(100%-2rem)] max-w-[784px] rounded-xl"
+          />
+        )
+      }
+      <div class="measure">
+        <h1>{title}</h1>
+        <Byline
+          date={pubDate}
+          minutes={readingMinutes(post.body)}
+          draft={state === 'draft'}
+          {url}
+        />
+        <TagList tags={topics} />
+        {
+          updatedDate && (
+            <p class="updated">
+              Updated{' '}
+              <time datetime={updatedDate.toISOString()}>{postDate.format(updatedDate)}</time>
+            </p>
+          )
+        }
+      </div>
+    </header>
+    <div class="measure body">
+      <Contents {headings} />
+      <article-prose class="article" {...typeStyles}><slot /></article-prose>
+      <div class="link-hint" popover="manual" aria-hidden="true">
+        <Icon name="tabler:book-2" aria-hidden="true" />
+        <Icon name="tabler:arrow-up-right" aria-hidden="true" />
+        <span></span>
+      </div>
+      <nav class="return" aria-label="End of article">
+        <a href="/blog/"><Icon name="tabler:arrow-left" aria-hidden="true" /> All writing</a>
+        <a href="#top">Back to top <Icon name="tabler:arrow-up" aria-hidden="true" /></a>
       </nav>
-      <div class="flex items-center gap-2.5">
-        <p class="type-overline flex-1 text-muted-foreground">
-          <a href="/" rel="author">{profile.name}</a>
-          {' · '}
-          <time datetime={pubDate.toISOString()}>{longDate.format(pubDate)}</time>
-          {
-            updatedDate && (
-              <>
-                {' '}
-                · Updated{' '}
-                <time datetime={updatedDate.toISOString()}>{longDate.format(updatedDate)}</time>
-              </>
-            )
-          }
-          {state === 'draft' && <span class="ml-2 text-foreground">· Draft</span>}
-        </p>
-
-        <div class="type-overline flex shrink-0 items-center gap-3 text-muted-foreground">
-          <span class="flex items-center gap-1.5">
-            <Icon name="tabler:clock" class="size-4" />
-            {readingMinutes(post.body)} m
-          </span>
-          <span class="flex items-center gap-1.5">
-            <Icon name="tabler:align-left" class="size-4" />
-            {words} words
-          </span>
-        </div>
-      </div>
-
-      <h1 class="type-h1 text-foreground">{title}</h1>
-      <Image
-        src={heroImage}
-        alt={post.data.heroImageAlt ?? title}
-        widths={[480, 960, 1200]}
-        sizes="(max-width: 640px) calc(100vw - 32px), 608px"
-        format="webp"
-        loading="eager"
-        class="h-auto w-full rounded-[6px]"
-      />
-
-      <div class="article">
-        <slot />
-      </div>
-    </Section>
+    </div>
   </article>
-
   {
     more.length > 0 && (
       <div class="flex w-full flex-col gap-4">
         <Section>
-          <Overline class="opacity-70">More</Overline>
+          <Overline as="h2">More writing</Overline>
         </Section>
-
         <WritingList posts={more} />
       </div>
     )
   }
 </Layout>
+
+<script>
+  import '~/components/mdx/article-prose';
+</script>
+
+<style>
+  .essay {
+    container: essay / inline-size;
+    --quiet: light-dark(#636363, #a4a4a4);
+    margin-inline: auto;
+    width: 100%;
+  }
+  .measure {
+    width: calc(100% - 2rem);
+    max-width: var(--measure);
+    margin-inline: auto;
+  }
+  header {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+  }
+
+  h1 {
+    font-size: clamp(2.625rem, 8vw, 3.625rem);
+    line-height: 1.04;
+    font-weight: 555;
+    letter-spacing: -0.048em;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+  }
+  .updated,
+  .return {
+    font-size: 0.875rem;
+    color: var(--quiet);
+    line-height: 1.5;
+  }
+  .body {
+    position: relative;
+    margin-top: 1.375rem;
+  }
+  .return {
+    display: flex;
+    align-items: center;
+    gap: 0 1.25rem;
+    flex-wrap: wrap;
+    margin-top: 3rem;
+    justify-content: space-between;
+  }
+  .return a {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+  }
+  .return :global(svg) {
+    width: 1.0625rem;
+    height: 1.0625rem;
+  }
+  @media (hover: hover) {
+    a:hover {
+      color: hsl(var(--foreground));
+    }
+  }
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .return :global(svg) {
+      transition: transform 180ms cubic-bezier(0.23, 1, 0.32, 1);
+    }
+    .return a:first-child:hover :global(svg) {
+      transform: translateX(-2px);
+    }
+    .return a:last-child:hover :global(svg) {
+      transform: translateY(-2px);
+    }
+  }
+  @media (width < 72rem) {
+    .body {
+      margin-top: 0.5rem;
+    }
+  }
+</style>

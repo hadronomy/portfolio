@@ -1,0 +1,162 @@
+---
+import {
+  IconBraces,
+  IconLayoutGrid,
+  IconTag,
+  IconTypography,
+  IconVectorBezier2,
+} from '@tabler/icons-react';
+import Flip from '~/components/mdx/Flip.astro';
+import { inkStyle, type Pen } from '~/components/mdx/ink';
+import { type Tag, tagUrl } from '~/lib/tags';
+
+interface Props {
+  tags: Tag[];
+  total?: number;
+  active?: Tag;
+}
+const { tags, total, active } = Astro.props;
+const links = total === undefined ? tags : [{ name: 'All', slug: '', count: total }, ...tags];
+
+function symbol(slug: string): { Icon: typeof IconTag; pen: Pen } {
+  switch (slug) {
+    case '':
+      return { Icon: IconLayoutGrid, pen: 'sky' };
+    case 'typography':
+      return { Icon: IconTypography, pen: 'sky' };
+    case 'css':
+      return { Icon: IconBraces, pen: 'mint' };
+    case 'design':
+      return { Icon: IconVectorBezier2, pen: 'rose' };
+    default:
+      return { Icon: IconTag, pen: 'sky' };
+  }
+}
+---
+
+{
+  tags.length > 0 && (
+    <nav aria-label={total === undefined ? 'Article tags' : 'Filter writing by tag'} class="tags">
+      {links.map(({ slug, name, count }) => {
+        const { Icon, pen } = symbol(slug);
+        const current = total !== undefined && slug === (active?.slug ?? '');
+        return (
+          <a
+            href={slug ? tagUrl(slug) : '/blog/'}
+            rel={slug ? 'tag' : undefined}
+            style={inkStyle(pen)}
+            aria-current={current ? 'page' : undefined}
+            data-flip
+          >
+            <span class="symbol" aria-hidden="true">
+              <Flip>
+                <Icon size={18} stroke={1.8} />
+                <span slot="alternate">{count}</span>
+              </Flip>
+            </span>
+            <span data-label={total === undefined ? undefined : name}>
+              <span>{name}</span>
+            </span>
+            <span class="sr-only">
+              , {count} {count === 1 ? 'post' : 'posts'}
+            </span>
+          </a>
+        );
+      })}
+    </nav>
+  )
+}
+<style>
+  .tags {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: clamp(0.75rem, 4vw, 1.5rem);
+    color: light-dark(#606060, #aaa);
+    font-size: 0.8125rem;
+  }
+  a {
+    display: inline-flex;
+    align-items: center;
+    gap: clamp(0.1875rem, 1vw, 0.3125rem);
+    border-radius: 6px;
+    min-height: 44px;
+    max-width: 100%;
+    padding-inline: 0.3125rem;
+    margin-inline: -0.3125rem;
+    overflow-wrap: anywhere;
+    -webkit-tap-highlight-color: transparent;
+  }
+  a[aria-current],
+  a:focus-visible,
+  a:active {
+    color: hsl(var(--foreground));
+  }
+  a[aria-current] {
+    position: relative;
+    isolation: isolate;
+  }
+  a[aria-current]::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: 8px -0.125rem;
+    border-radius: 5px;
+    background: hsl(var(--foreground) / 0.07);
+    pointer-events: none;
+  }
+  /* The selected weight sets the width, even on a different archive page. */
+  [data-label] {
+    display: grid;
+  }
+  [data-label]::after,
+  [data-label] > span {
+    grid-area: 1 / 1;
+  }
+  [data-label]::after {
+    content: attr(data-label);
+    visibility: hidden;
+  }
+  [data-label]::after,
+  a[aria-current] {
+    font-weight: 570;
+  }
+  a:focus-visible {
+    outline: 2px solid currentColor;
+  }
+  .symbol {
+    display: grid;
+    flex: none;
+    color: var(--pen);
+    font-size: 0.75rem;
+    font-weight: 570;
+    font-variant-numeric: tabular-nums;
+  }
+  .symbol :global(.flip) {
+    justify-items: center;
+  }
+  .symbol :global(svg) {
+    width: 1.125rem;
+    height: 1.125rem;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    a:hover:not([aria-current]) {
+      color: light-dark(#303030, #dedede);
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    a:not(:focus-visible) {
+      transition:
+        transform 120ms cubic-bezier(0.23, 1, 0.32, 1),
+        color 140ms ease;
+    }
+    a:active {
+      transform: scale(0.97);
+    }
+  }
+  @media (forced-colors: active) {
+    a[aria-current] {
+      text-decoration: underline;
+    }
+  }
+</style>

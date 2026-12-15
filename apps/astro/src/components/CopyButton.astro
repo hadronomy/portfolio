@@ -12,6 +12,9 @@ interface Props {
   from?: string;
   /** Selectors removed from the copied clone before its text is read. */
   strip?: string;
+  id?: string;
+  shortcut?: string;
+  variant?: 'surface' | 'inline';
   label?: string;
   copiedLabel?: string;
   /** How long the check stays up, in ms. */
@@ -24,6 +27,9 @@ const {
   value,
   from,
   strip,
+  id,
+  shortcut,
+  variant = 'surface',
   label = 'Copy',
   copiedLabel = 'Copied',
   resetMs = 1600,
@@ -35,22 +41,15 @@ if ((value === undefined) === (from === undefined)) {
 }
 ---
 
-{/*
-  Copy-to-clipboard with the icon swap that confirms it.
-
-  Everything the handler needs rides on the element, so one delegated listener
-  serves every button on the page however many there are, and a caller adds one
-  by writing markup rather than by wiring anything up.
-
-  The look lives here because it is the same button wherever it appears; only
-  placement is passed in. That also avoids two `transition-*` utilities
-  fighting over `transition-property`, which resolves by stylesheet order
-  rather than by the order the classes are written.
-*/}
 <button
+  {id}
+  aria-keyshortcuts={shortcut}
   type="button"
   class:list={[
-    'grid size-8 place-items-center rounded-[8px] border border-border bg-button text-muted-foreground transition-[opacity,background-color,color] hover:bg-button-hover hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
+    'grid shrink-0 cursor-pointer place-items-center rounded-[8px] hover:text-foreground focus-visible:outline-2 focus-visible:outline-foreground motion-safe:transition-[opacity,background-color,color,transform] motion-safe:duration-150 motion-safe:active:not-focus-visible:scale-[0.97]',
+    variant === 'inline'
+      ? 'size-11 text-[var(--quiet)]'
+      : 'size-8 border border-border bg-button text-muted-foreground hover:bg-button-hover',
     className,
   ]}
   aria-label={label}
@@ -63,12 +62,29 @@ if ((value === undefined) === (from === undefined)) {
   data-copy-reset={resetMs}
 >
   <IconSwap>
-    <Icon slot="a" name="tabler:copy" class="size-4" />
+    <slot name="icon" slot="a"><Icon name="tabler:copy" class="size-4" /></slot>
     <Icon slot="b" name="tabler:check" class="size-4" />
   </IconSwap>
 </button>
 
+<style>
+  button {
+    -webkit-tap-highlight-color: transparent;
+  }
+  :global(:root[data-theme-change]) button {
+    transition-property: opacity, transform;
+  }
+  @media (scripting: none) {
+    button {
+      display: none;
+    }
+  }
+</style>
+
 <script>
+  import { play } from '~/lib/sound';
+  import { writeClipboard } from '~/lib/clipboard';
+
   /** Reset timers, per button, so a second click cannot cut the first short. */
   const timers = new WeakMap<HTMLElement, number>();
 
@@ -77,9 +93,7 @@ if ((value === undefined) === (from === undefined)) {
     if (literal !== undefined) return literal;
 
     const selector = button.dataset.copyFrom;
-    const source = selector
-      ? button.parentElement?.querySelector(selector)
-      : null;
+    const source = selector ? button.parentElement?.querySelector(selector) : null;
     if (!source) return null;
 
     /*
@@ -96,43 +110,38 @@ if ((value === undefined) === (from === undefined)) {
   };
 
   document.addEventListener('click', async (event) => {
-    const button = (event.target as Element | null)?.closest<HTMLElement>(
-      '[data-copy]',
-    );
+    const button = (event.target as Element | null)?.closest<HTMLElement>('[data-copy]');
     if (!button) return;
 
     const text = textFor(button);
     if (text === null) return;
 
-    /*
-      A denied clipboard rejects here — a policy that blocks it, a browser
-      wanting a permission this call cannot ask for. Unguarded, the rejection
-      takes the rest of the handler with it, so the button gives no feedback at
-      all and leaves an unhandled rejection behind.
-
-      The check is a claim that the text was copied, so it stays on the copy
-      icon when that claim would be false.
-    */
-    try {
-      await navigator.clipboard.writeText(text);
-    } catch {
-      return;
-    }
-
-    // `b` is the check. The transition is entirely CSS — this only moves the
-    // state the stylesheet keys off.
-    const swap = button.querySelector<HTMLElement>('.t-icon-swap');
-    if (swap) swap.dataset.state = 'b';
-    button.setAttribute('aria-label', button.dataset.copiedLabel ?? 'Copied');
+    const copied = await writeClipboard(text);
+    if (!button.isConnected) return;
+    if (copied) play('confirm');
 
     window.clearTimeout(timers.get(button));
-    timers.set(
-      button,
-      window.setTimeout(() => {
-        if (swap) swap.dataset.state = 'a';
-        button.setAttribute('aria-label', button.dataset.copyLabel ?? 'Copy');
-        timers.delete(button);
-      }, Number(button.dataset.copyReset) || 1600),
+    const swap = button.querySelector<HTMLElement>('.t-icon-swap');
+    const reset = () => {
+      if (swap) swap.dataset.state = 'a';
+      button.setAttribute('aria-label', button.dataset.copyLabel ?? 'Copy');
+      timers.delete(button);
+    };
+
+    if (swap) swap.toggleAttribute('data-instant', event.detail === 0);
+    if (copied) {
+      if (swap) swap.dataset.state = 'b';
+      button.setAttribute('aria-label', button.dataset.copiedLabel ?? 'Copied');
+      timers.set(button, window.setTimeout(reset, Number(button.dataset.copyReset)));
+    } else {
+      reset();
+    }
+
+    button.dispatchEvent(
+      new CustomEvent('copy-result', {
+        bubbles: true,
+        detail: { copied, pointer: event.detail > 0 },
+      })
     );
   });
 </script>

@@ -1,0 +1,45 @@
+<span class="flip">
+  <span><slot /></span>
+  <span aria-hidden="true"><slot name="alternate" /></span>
+</span>
+
+<style>
+  .flip {
+    display: inline-grid;
+    align-items: center;
+    text-align: start;
+  }
+  .flip > span {
+    grid-area: 1 / 1;
+    overflow-wrap: anywhere;
+  }
+  .flip > span + span {
+    opacity: 0;
+    transform: translateY(0.52em);
+  }
+  :global([data-flip]:is([aria-pressed='true'], a:focus-visible)) .flip > span:first-child {
+    opacity: 0;
+    transform: translateY(-0.52em);
+  }
+  :global([data-flip]:is([aria-pressed='true'], a:focus-visible)) .flip > span + span {
+    opacity: 1;
+    transform: none;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    :global([data-flip]:hover:not([data-dismissed])) .flip > span:first-child {
+      opacity: 0;
+      transform: translateY(-0.52em);
+    }
+    :global([data-flip]:hover:not([data-dismissed])) .flip > span + span {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    :global([data-flip]:not(:focus-visible)) .flip > span {
+      transition:
+        opacity 135ms ease,
+        transform 215ms cubic-bezier(0.23, 1, 0.32, 1);
+    }
+  }
+</style>

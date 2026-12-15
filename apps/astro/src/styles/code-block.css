@@ -1,0 +1,116 @@
+.article .code-block {
+  --frame: light-dark(#efefef, #212121);
+  --paper: light-dark(#fafafa, #131313);
+  --ink: light-dark(#305b91, #a2c9fa);
+  --gutter: clamp(0.75rem, 3.8vw, 1rem);
+  --inlay: 4px;
+  position: relative;
+  margin-block: 1.5rem;
+  padding: 0 var(--inlay) var(--inlay);
+  border-radius: calc(10px + var(--inlay));
+  background: var(--frame);
+  box-shadow: inset 0 1px 0 hsl(var(--foreground) / 0.05);
+  text-wrap: wrap;
+}
+
+.article .code-block figcaption {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 6px 48px 6px calc(var(--gutter) - 2px);
+  color: light-dark(#545454, #c0c0c0);
+  font: 475 0.8125rem/1.45 var(--font-sans);
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+.code-block figcaption svg {
+  flex: none;
+  width: 17px;
+  height: 17px;
+}
+.code-block code-sample {
+  display: block;
+  position: relative;
+  border-radius: 10px;
+  background: var(--paper);
+  box-shadow: 0 1px 2px hsl(0 0% 0% / 0.07);
+}
+.code-block[data-excerpt] code-sample::before {
+  content: '';
+  position: absolute;
+  inset: -1px 0 auto;
+  height: 5px;
+  background: var(--frame);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='5'%3E%3Cpath d='M0 0H12V1L6 5L0 1Z'/%3E%3C/svg%3E")
+    repeat-x center;
+}
+.article .code-block pre {
+  background: transparent !important;
+  margin: 0;
+  padding: 0;
+  border: none;
+  overflow: visible;
+  font: 400 0.8125rem/1.75 var(--font-mono);
+  letter-spacing: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  tab-size: 2;
+}
+
+.article .code-block > code-sample > .code-block-root {
+  --indent: var(--gutter);
+  padding-block: 14px;
+
+  &[data-line-numbers] {
+    --indent: calc(var(--gutter) + var(--digits) + 2ch);
+  }
+
+  /* Grid ignores Shiki's newline text nodes. The newlines stay in the clipboard. */
+  & > code {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    counter-reset: source var(--first-line);
+    font: inherit;
+    white-space: inherit;
+    padding: 0;
+    background: none;
+  }
+  & > code > .line {
+    position: relative;
+    min-height: 1lh;
+    padding-inline: calc(var(--indent) + 2ch) var(--gutter);
+    text-indent: -2ch;
+    text-wrap: pretty;
+    counter-increment: source;
+  }
+  &[data-line-numbers] > code > .line::after {
+    content: counter(source);
+    position: absolute;
+    inset: 0 auto auto var(--gutter);
+    width: var(--digits);
+    color: light-dark(#717171, #929292);
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    text-indent: 0;
+    user-select: none;
+  }
+  & > code > .line.highlighted {
+    border: 0;
+    background: light-dark(#3973bd15, #80b4fc19);
+    box-shadow: inset 2px 0 var(--ink);
+  }
+  & > code > .line.highlighted::after {
+    color: var(--ink);
+  }
+}
+.article .code-block .code-block-root .highlighted-word {
+  border: none;
+  background: hsl(var(--foreground) / 0.08);
+  border-radius: 3px;
+  padding-block: 0.1em;
+}
+.article .code-block .shiki span {
+  --shiki-dark-font-style: normal !important;
+  color: var(--shiki-light);
+}

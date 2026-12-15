@@ -6,35 +6,14 @@ import { profile } from '~/lib/profile';
 const year = new Date().getFullYear();
 ---
 
-<footer class="w-full pt-16 pb-10">
-  {/*
-    Set as text in the signature face rather than drawn, so it inherits the
-    theme colour and needs no script to appear.
-  */}
-  <p
-    class="signature text-center text-4xl leading-none text-foreground"
-    aria-hidden="true"
-  >
-    {profile.name}
-  </p>
-
-  <p class="type-overline mt-14 text-center text-muted-foreground">
-    &copy; {year} {profile.name}
-  </p>
-
-  {/*
-    Place and conditions push to the edges of the same 640px column the rest of
-    the page sits in — not the viewport. Letting them reach the window edges
-    breaks the column the whole layout is built on.
-  */}
-  <div
-    class="mx-auto mt-20 flex w-full max-w-content items-center justify-between gap-4 px-4"
-  >
-    <p class="type-overline flex items-center gap-2 text-muted-foreground">
-      <Icon name="tabler:map-pin" class="size-4 shrink-0" />
+<footer class="@container mx-auto w-full max-w-content px-4 pb-10">
+  <p class="signature text-foreground" aria-hidden="true">{profile.name}</p>
+  <div class="closing">
+    <p class="copyright type-overline">&copy; {`${year} ${profile.name}`}</p>
+    <p class="location type-overline flex items-center gap-2">
+      <Icon name="tabler:map-pin" class="-ml-0.5 size-4 shrink-0" aria-hidden="true" />
       {profile.location}
     </p>
-
     <Weather />
   </div>
 </footer>
@@ -45,8 +24,36 @@ const year = new Date().getFullYear();
     src: url('/fonts/BrittanySignature.ttf') format('truetype');
     font-display: swap;
   }
-
+  footer {
+    padding-top: 18px;
+  }
+  footer,
+  footer :global(#weather) {
+    color: light-dark(hsl(0 0% 43%), hsl(var(--muted-foreground)));
+  }
   .signature {
-    font-family: 'Brittany Signature', cursive;
+    font:
+      min(2.25rem, 10cqi)/1.55 'Brittany Signature',
+      cursive;
+    /* The leading stroke of the capital P sits inside its glyph box. */
+    margin-inline-start: -0.055em;
+  }
+  .closing {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 18px;
+    margin-top: 22px;
+  }
+  .copyright {
+    margin-inline-end: auto;
+  }
+  @container (width < 30rem) {
+    .copyright {
+      width: 100%;
+    }
+    .location {
+      margin-inline-end: auto;
+    }
   }
 </style>

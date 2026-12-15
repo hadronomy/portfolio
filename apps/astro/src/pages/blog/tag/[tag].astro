@@ -1,0 +1,16 @@
+---
+import Writing from '~/layouts/Writing.astro';
+import { getPosts } from '~/lib/posts';
+import { collectTags } from '~/lib/tags';
+
+export async function getStaticPaths() {
+  const posts = await getPosts();
+  const tags = collectTags(posts);
+  return tags.map((tag) => ({
+    params: { tag: tag.slug },
+    props: { tags, active: tag, posts },
+  }));
+}
+---
+
+<Writing {...Astro.props} />

@@ -1,0 +1,153 @@
+---
+interface Props {
+  branch: boolean;
+  nextBranch: boolean;
+  last: boolean;
+}
+
+const { branch, nextBranch, last } = Astro.props;
+const divisions = last ? 10 : 16;
+const tracks = ['M1 0V100'];
+if (nextBranch) tracks.push('M1 20C1 37 3 35 3 52V100');
+---
+
+<div class="rail" aria-hidden="true" data-branch={branch || undefined}>
+  <span class="ticks">
+    {Array.from({ length: divisions }, () => <i />)}
+  </span>
+  {
+    !last && (
+      <svg viewBox="0 0 4 100" preserveAspectRatio="none" fill="none">
+        {tracks.map((d) => (
+          <path d={d} vector-effect="non-scaling-stroke" />
+        ))}
+      </svg>
+    )
+  }
+  <span class="station"></span>
+</div>
+
+<style>
+  .rail {
+    --arm: 1.875rem;
+    position: absolute;
+    inset: var(--offset) auto calc(-1 * var(--offset)) var(--date);
+    width: var(--rail);
+    pointer-events: none;
+  }
+  .rail:not(:has(svg)) {
+    bottom: 0;
+  }
+  .ticks {
+    position: absolute;
+    inset: 0 100% 0 auto;
+    width: var(--arm);
+    display: grid;
+    grid-auto-rows: 1fr;
+    justify-items: end;
+  }
+  .rail:not(:has(svg)) .ticks {
+    mask-image: linear-gradient(black, transparent);
+  }
+  i {
+    --rise: 0;
+    --base: 0.23;
+    --length: 0.24;
+    display: block;
+    width: 100%;
+    height: 1px;
+    background: currentColor;
+    border-radius: 1px;
+    transform-origin: right;
+    transform: scaleX(calc(var(--length) + 0.47 * var(--rise)));
+    opacity: calc(var(--base) + 0.54 * var(--rise));
+  }
+  i:nth-child(4n + 1) {
+    --base: 0.4;
+    --length: 0.44;
+  }
+  i:first-child {
+    height: 2px;
+    --base: 0.8;
+    --length: 0.86;
+    translate: 0 -1px;
+    transform: scaleX(calc(var(--length) + 0.12 * var(--rise)));
+  }
+  svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    stroke: currentColor;
+    stroke-width: 1.35;
+    stroke-linecap: butt;
+    --ink: rgb(0 0 0 / var(--gain, 0));
+    mask-image:
+      linear-gradient(#0004 0 0),
+      linear-gradient(
+        transparent,
+        rgb(0 0 0 / calc(var(--gain, 0) * 0.18)) 21%,
+        var(--ink) 50%,
+        rgb(0 0 0 / calc(var(--gain, 0) * 0.18)) 79%,
+        transparent
+      );
+    mask-repeat: no-repeat;
+    mask-size:
+      100% 100%,
+      100% 208px;
+    mask-position:
+      0 0,
+      0 calc(var(--beam, 0px) - 104px);
+  }
+  .station {
+    position: absolute;
+    top: 0;
+    left: 25%;
+    translate: -50% -50%;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    border: 1.5px solid currentColor;
+    background: hsl(var(--background));
+    transform: scale(calc(1 + 0.25 * var(--proximity, 0)));
+  }
+  .station::after {
+    content: '';
+    position: absolute;
+    inset: 1px;
+    background: currentColor;
+    border-radius: inherit;
+    opacity: var(--proximity, 0);
+    transform: scale(calc(0.5 + 0.5 * var(--proximity, 0)));
+  }
+  .rail[data-branch] .station {
+    left: 75%;
+  }
+  :global(li:first-child) .station {
+    background: currentColor;
+  }
+  @container (width < 32rem) {
+    .rail {
+      --arm: 1.1rem;
+    }
+    .station {
+      width: 8px;
+      height: 8px;
+    }
+  }
+  @container (width < 21rem) {
+    .station,
+    svg {
+      display: none;
+    }
+  }
+  @container (width < 17rem) {
+    .rail {
+      --arm: 0.625rem;
+    }
+  }
+  :global(li:has(:focus-visible)) .station::after {
+    opacity: 1;
+    transform: scale(1);
+  }
+</style>

@@ -1,0 +1,216 @@
+.route-map {
+  position: relative;
+  isolation: isolate;
+  color: #2b2924;
+  background: #ecebe5;
+  transform: rotate(-1deg);
+  margin: 46px auto 22px;
+  width: min(96%, 510px);
+  text-align: left;
+  border-radius: 3px;
+  box-shadow:
+    inset 0 0 0 1px #0001,
+    0 1px 2px #0002,
+    0 10px 18px -8px #0003;
+}
+.route-plot {
+  position: relative;
+}
+.route-plot > svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.route-map .map-terrain {
+  position: absolute;
+  inset: 0;
+  stroke: #7d786b;
+  stroke-width: 0.7;
+  fill: none;
+  opacity: 0.36;
+  z-index: -1;
+}
+.tour-path {
+  fill: none;
+  stroke: #ce3b11;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.route-map text {
+  text-anchor: middle;
+  font: 500 15px var(--font-sans);
+  paint-order: stroke;
+  stroke: #ecebe5;
+  stroke-width: 4px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tour-path[data-draw='true'] {
+    stroke-dasharray: 1;
+    animation: draw 280ms var(--settle);
+  }
+}
+@keyframes draw {
+  from {
+    stroke-dashoffset: 0.99;
+  }
+}
+.route-map::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  inset: 0;
+  background:
+    linear-gradient(
+      90deg,
+      transparent 0%,
+      #0001 32.8%,
+      #fff5 33.4%,
+      transparent 42%,
+      #fff3 66%,
+      #0001 66.8%,
+      transparent 78%
+    ),
+    linear-gradient(178deg, transparent 43%, #0000000c 50%, #fff4 50.5%, transparent 62%);
+  mix-blend-mode: multiply;
+}
+.route-map .map-number {
+  fill: white;
+  stroke: none;
+  font: 600 14px var(--font-sans);
+}
+.stops {
+  display: flex;
+  justify-content: center;
+  max-width: 100%;
+  margin: auto;
+  border-top: 1px dashed #45382244;
+  padding-block: 4px;
+  --pencil: #48443b;
+  --ink: #26241f;
+}
+.stops button {
+  position: relative;
+  width: 44px;
+  min-width: 0;
+  color: var(--pencil);
+  font: 15px var(--font-mono);
+  border-radius: 50%;
+}
+.stops button[aria-pressed='true'] {
+  color: var(--ink);
+  font-weight: 550;
+}
+.stops button:focus-visible {
+  outline-offset: -2px;
+}
+.stops svg {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 35px;
+  height: 35px;
+  pointer-events: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.55;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  visibility: hidden;
+}
+.stops [aria-pressed='true'] svg {
+  visibility: visible;
+  stroke-dashoffset: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .stops [aria-pressed='true']:not(:focus-visible) svg {
+    animation: circle-stop 240ms cubic-bezier(0.32, 0.72, 0, 1);
+  }
+}
+@keyframes circle-stop {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+.route-actions {
+  width: min(96%, 510px);
+}
+.length {
+  font-size: 13px;
+  color: var(--pencil);
+  margin-right: auto;
+}
+.length strong {
+  font: 500 19px/1.2 var(--font-mono);
+  letter-spacing: -0.035em;
+  color: var(--ink);
+}
+.route-actions .demo-key {
+  margin-right: 8px;
+  gap: 6px;
+}
+@media (max-width: 430px) {
+  .route-actions {
+    width: 100%;
+    gap: 0;
+  }
+  .length {
+    text-align: left;
+    line-height: 1.1;
+    font-size: 12px;
+  }
+  .length strong {
+    display: block;
+    font-size: 17px;
+  }
+  .route-actions .demo-key {
+    margin: 0;
+    padding-inline: 8px 10px;
+    gap: 5px;
+    font-size: 13px;
+  }
+}
+.route-map .map-pick {
+  position: absolute;
+  translate: -50% -50%;
+  min-height: 0;
+  width: 5%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+}
+/* Expand away from the three points that share a bend on the map. */
+.map-pick::before {
+  content: '';
+  position: absolute;
+  inset: calc(50% - 22px);
+  border-radius: 50%;
+}
+.map-pick:is([data-stop='4'], [data-stop='5'], [data-stop='6'])::before {
+  inset: calc(50% - 12px);
+}
+.map-pick[data-stop='4']::before {
+  translate: 0 -6px;
+}
+.map-pick[data-stop='5']::before {
+  translate: -5px 5px;
+}
+.map-pick[data-stop='6']::before {
+  translate: 5px 5px;
+}
+.map-pick[data-stop='7']::before {
+  inset: calc(50% - 15px);
+}
+.route-map .map-pick:focus-visible {
+  outline-color: #9c381d;
+}
+@media (hover: hover) and (pointer: fine) {
+  .map-pick:hover {
+    box-shadow: 0 0 0 1.5px #ad381c;
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  .stops button:hover {
+    color: var(--ink);
+  }
+}

@@ -1,0 +1,11 @@
+---
+import type { z } from 'astro/zod';
+import { inlineCode, typographyAttributes } from '~/components/mdx/typography';
+
+type Props = z.infer<typeof inlineCode> & { class?: string };
+
+const { class: className, ...options } = Astro.props;
+const code = inlineCode.parse(options);
+---
+
+<code class={className} {...typographyAttributes({ code })}><slot /></code>

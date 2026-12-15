@@ -1,66 +1,156 @@
 ---
-import { Icon } from 'astro-icon/components';
-import Company from '~/components/core/Company.astro';
-import Ull from '~/components/svg/Ull.astro';
+import '~/styles/index-row.css';
+import CVDownload from '~/components/core/CVDownload.astro';
+import PreviewLink from '~/components/core/PreviewLink.astro';
+import TimelineRuler from '~/components/core/TimelineRuler.astro';
 import Overline from '~/components/core/Overline.astro';
 import Section from '~/components/core/Section.astro';
-import { engineeringSkills, experience } from '~/lib/profile';
+import { experience } from '~/lib/profile';
 ---
 
-<Section id="experience" gap={32}>
-  <div class="flex flex-col gap-4">
-    <Overline>Experience</Overline>
-  </div>
+<Section id="experience" gap={24}>
+  <header>
+    <Overline as="h2">Experience</Overline>
+    <CVDownload>Download CV</CVDownload>
+  </header>
 
-  {
-    experience.map((entry) => (
-      /* The date column keeps titles aligned even for entries without dates. */
-      <article class="grid gap-2 tablet:grid-cols-[8rem_minmax(0,1fr)] tablet:gap-x-4 tablet:gap-y-0">
-        {entry.period && (
-          <p class="type-overline pt-1 text-muted-foreground opacity-70">{entry.period}</p>
-        )}
-
-        <div class="flex flex-col gap-2 tablet:col-start-2 tablet:row-start-1">
-          <h3 class="type-body flex flex-wrap items-center gap-1 font-medium text-foreground">
-            <span>{entry.role}</span>
-            {entry.organisation && (
-              <>
-                <span>at</span>
-                <Company
-                  name={entry.organisation.name}
-                  url={entry.organisation.url}
-                  preview={entry.organisation.preview}
-                >
-                  {entry.organisation.mark === 'ull' ? (
-                    <Ull class="size-5 shrink-0 text-foreground" />
-                  ) : (
-                    <Icon name={entry.organisation.mark} class="size-5 shrink-0 text-foreground" />
-                  )}
-                </Company>
-              </>
-            )}
-          </h3>
-          {entry.engagement && <p class="type-body text-muted-foreground">{entry.engagement}</p>}
-          <p class="type-body text-muted-foreground">{entry.description}</p>
-          {entry.highlights && (
-            <ul class="type-body list-disc space-y-2 pl-4 text-muted-foreground marker:text-muted-foreground/60">
-              {entry.highlights.map((highlight) => (
-                <li class="pl-1">{highlight}</li>
-              ))}
-            </ul>
-          )}
-        </div>
-      </article>
-    ))
-  }
-  <dl class="grid gap-4 tablet:grid-cols-[8rem_minmax(0,1fr)] tablet:gap-x-4">
-    {
-      engineeringSkills.map((group) => (
-        <>
-          <dt class="type-body font-medium text-foreground">{group.label}</dt>
-          <dd class="type-body text-muted-foreground">{group.items.join(', ')}</dd>
-        </>
-      ))
-    }
-  </dl>
+  <experience-timeline
+    ><ol class="timeline" role="list">
+      {
+        experience.map(({ role, since, description, branch }, index) => (
+          <li class="index-row">
+            <div class="date type-body-sm">
+              {since ? (
+                <>
+                  <span class="sr-only">Since </span>
+                  <time datetime={String(since)}>{since}</time>
+                </>
+              ) : (
+                'Now'
+              )}
+            </div>
+            <TimelineRuler
+              branch={!!branch}
+              nextBranch={!!experience[index + 1]?.branch}
+              last={index === experience.length - 1}
+            />
+            <div class="entry" data-preview-context>
+              <h3 class="type-body">{role}</h3>
+              <p class="type-body">
+                {description.map((part) =>
+                  typeof part === 'string' ? part : <PreviewLink link={part} />
+                )}
+              </p>
+            </div>
+          </li>
+        ))
+      }
+    </ol></experience-timeline
+  >
 </Section>
+
+<style>
+  :global(#experience) {
+    --quiet: color-mix(in srgb, hsl(var(--foreground)) 70%, hsl(var(--background)));
+    --ease: cubic-bezier(0.23, 1, 0.32, 1);
+    scroll-margin-top: 64px;
+    animation: none;
+  }
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  experience-timeline {
+    display: block;
+    container-type: inline-size;
+  }
+  .timeline {
+    --space: 3.25rem;
+    --rail: 2rem;
+    --offset: 0.8125rem;
+    --interval: 2rem;
+  }
+  li {
+    position: relative;
+    --date: calc(var(--keyline) - var(--space));
+  }
+  li:not(:last-child) {
+    padding-bottom: var(--interval);
+  }
+  .date {
+    font-family: var(--font-mono);
+    font-size: 0.875rem;
+    line-height: calc(2 * var(--offset));
+    letter-spacing: -0.025em;
+    font-variant-numeric: tabular-nums;
+  }
+  h3 {
+    font-size: 1.125rem;
+    font-weight: 540;
+    letter-spacing: -0.03em;
+    line-height: calc(2 * var(--offset));
+    text-wrap: pretty;
+  }
+  p {
+    margin-top: 5px;
+    color: var(--quiet);
+    font-size: 0.96rem;
+    line-height: 1.64;
+    letter-spacing: -0.003em;
+    text-wrap: pretty;
+  }
+
+  @container (width < 32rem) {
+    .timeline {
+      --space: 2.25rem;
+      --rail: 1.5rem;
+      --interval: 1.75rem;
+      --offset: 0.75rem;
+    }
+    .date {
+      font-size: 0.78rem;
+    }
+    h3 {
+      font-size: 1.015625rem;
+    }
+    p {
+      font-size: 0.925rem;
+    }
+  }
+  @container (width < 21rem) {
+    .timeline {
+      --space: 1rem;
+    }
+  }
+  @container (width < 17rem) {
+    .timeline {
+      --space: 0.25rem;
+    }
+  }
+  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .date {
+      transition: color var(--hover-color-duration, 170ms) ease-out;
+    }
+    .timeline:has(li:hover) li:not(:hover) .date {
+      color: var(--quiet);
+    }
+  }
+</style>
+<script>
+  import { attachRuler } from '~/lib/timeline-ruler';
+
+  class ExperienceTimeline extends HTMLElement {
+    private dispose?: () => void;
+    connectedCallback() {
+      this.dispose = attachRuler(this);
+    }
+    disconnectedCallback() {
+      this.dispose?.();
+    }
+  }
+
+  customElements.define('experience-timeline', ExperienceTimeline);
+</script>

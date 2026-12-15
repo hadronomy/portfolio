@@ -1,0 +1,282 @@
+.ram-machine {
+  --ember: #994408;
+  --tint: #d27b1418;
+  --well: hsl(var(--surface));
+  container-type: inline-size;
+  text-align: left;
+  background: var(--well);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px hsl(var(--foreground) / 0.06);
+  padding: 0 clamp(12px, 3vw, 22px);
+  border-radius: 11px;
+}
+.dark .ram-machine {
+  --ember: #ffb355;
+  --tint: #ffb35515;
+  --well: #141413;
+}
+.ram-toolbar,
+.ram-context,
+.ram-inspector dl > div,
+.ram-input {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.ram-toolbar {
+  padding: 16px 0 14px;
+  font-size: 13px;
+  color: var(--pencil);
+}
+.ram-toolbar span:first-child {
+  color: var(--ink);
+  font: 500 14px var(--font-mono);
+}
+.ram-workspace {
+  display: grid;
+  grid-template-columns: 55% 1fr;
+  align-items: stretch;
+  gap: 20px;
+}
+.ram-workspace ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ram-workspace li:first-child {
+  margin-bottom: 8px;
+}
+.ram-workspace li button {
+  display: grid;
+  grid-template-columns: 3ch 7ch 1fr;
+  align-items: center;
+  text-align: left;
+  min-height: 32px;
+  --press: 0.99;
+  padding-inline: 8px;
+  width: 100%;
+  border-radius: 5px;
+  font: 14px/1.5 var(--font-mono);
+  color: var(--ink);
+}
+.ram-workspace code {
+  font: inherit;
+}
+.line-number {
+  font-size: 12px;
+}
+.line-number,
+.line-label {
+  color: var(--pencil);
+}
+.ram-workspace li button[aria-current] {
+  background: var(--tint);
+}
+.ram-workspace [aria-current] :is(code, .line-number, .line-label) {
+  color: var(--ember);
+  font-weight: 550;
+}
+.ram-workspace li button:focus-visible {
+  outline-offset: -1px;
+}
+.ram-inspector {
+  border-left: 1px solid hsl(var(--foreground) / 0.08);
+  padding-left: clamp(12px, 4cqi, 26px);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 26px;
+}
+.ram-input {
+  align-items: start;
+  gap: 8px;
+  flex-direction: column;
+  color: var(--pencil);
+  font-size: 13px;
+}
+.ram-input > div {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.ram-input input,
+.ram-input code {
+  color: var(--ink);
+  text-align: center;
+  font: 16px var(--font-mono);
+  width: 42px;
+}
+.ram-input input {
+  height: 36px;
+  border: none;
+  border-radius: 5px;
+  background: hsl(var(--foreground) / 0.065);
+  caret-color: var(--ember);
+}
+.ram-input input:focus-visible {
+  outline: 1.5px solid var(--ember);
+  outline-offset: 2px;
+}
+.ram-input [data-read='true']:not(:focus) {
+  color: var(--pencil);
+  text-decoration: line-through;
+}
+.ram-inspector dl {
+  display: grid;
+  gap: 12px;
+}
+.ram-inspector dt {
+  color: var(--pencil);
+}
+.ram-inspector dd,
+.ram-inspector dt {
+  font: 14px var(--font-mono);
+}
+.ram-inspector dd b {
+  font-weight: 520;
+  display: inline-block;
+}
+.ram-inspector dd,
+.ram-inspector dd > span {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.ram-inspector dd > span {
+  color: var(--pencil);
+  font-size: 13px;
+}
+.ram-inspector [data-changed='true'] b {
+  color: var(--ember);
+}
+.ram-context {
+  gap: 12px;
+  min-height: 76px;
+  margin-top: 14px;
+  border-top: 1px solid hsl(var(--foreground) / 0.08);
+  padding-block: 14px;
+  text-wrap: pretty;
+}
+.ram-context span:last-child {
+  white-space: nowrap;
+  color: var(--pencil);
+  font-size: 13px;
+}
+.ram-actions {
+  margin: 0 -10px 0 0;
+  padding-bottom: 13px;
+  gap: 4px;
+}
+.ram-actions .demo-key {
+  width: 108px;
+  flex: none;
+  padding-inline: 10px 13px;
+  margin-right: 10px;
+}
+.ram-actions .tabler-icon-player-play-filled {
+  margin-left: -1px;
+}
+.ram-actions .reset {
+  margin-left: auto;
+}
+.ram-step {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 44px;
+  padding-inline: 7px 9px;
+  border-radius: 8px;
+}
+.ram-step .tabler-icon-player-skip-back {
+  translate: -0.5px;
+}
+.ram-step .tabler-icon-player-skip-forward {
+  translate: 0.5px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .ram-workspace button:enabled:not([aria-current]):hover {
+    background: hsl(var(--foreground) / 0.045);
+  }
+  .ram-step:enabled:hover {
+    color: var(--ember);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ram-machine:not(:has(:focus-visible)) [data-changed='true'] b {
+    animation: write-register 180ms var(--settle);
+  }
+}
+@keyframes write-register {
+  from {
+    transform: translateY(3px);
+  }
+}
+@container (max-width:465px) {
+  .ram-workspace {
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+  .ram-workspace li button {
+    grid-template-columns: 3.2ch 7ch auto;
+    font-size: 13.5px;
+  }
+  .ram-inspector {
+    padding: 0;
+    border-left: none;
+    gap: 14px;
+  }
+  .ram-input {
+    flex-direction: row;
+    align-items: center;
+  }
+  .ram-inspector dl {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+  }
+  .ram-inspector dl > div {
+    display: grid;
+    gap: 4px;
+  }
+  .ram-inspector dl > div:last-child {
+    justify-content: end;
+  }
+  .ram-inspector dt,
+  .ram-inspector dd {
+    font-size: 13px;
+  }
+  .ram-inspector dd > span {
+    font-size: 11px;
+  }
+  .ram-context {
+    display: grid;
+    gap: 4px;
+    min-height: 98px;
+    padding-block: 8px;
+    align-content: center;
+  }
+}
+@container (max-width: 405px) {
+  .ram-actions {
+    gap: 0;
+  }
+  .ram-actions .demo-key {
+    width: 90px;
+    margin-right: 6px;
+    padding-inline: 4px 7px;
+    font-size: 13px;
+  }
+  .ram-step {
+    padding-inline: 5px;
+    font-size: 13px;
+    gap: 4px;
+  }
+}
+@container (max-width: 310px) {
+  .ram-step {
+    padding: 0;
+  }
+  .ram-step svg {
+    display: none;
+  }
+}

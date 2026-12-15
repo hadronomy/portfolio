@@ -1,0 +1,156 @@
+.teide {
+  display: grid;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 10px;
+}
+.teide-scene {
+  position: relative;
+  background: #192c5d;
+  isolation: isolate;
+  overflow: hidden;
+}
+.teide-layer {
+  background-image: var(--landscape);
+}
+.teide-layer,
+.teide-night,
+.teide-cumulus,
+.teide-cirrus {
+  position: absolute;
+  inset: 0;
+  image-rendering: pixelated;
+  background-size: 100% auto;
+}
+.teide-sun {
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: 16px;
+  height: 16px;
+  clip-path: polygon(
+    25% 0,
+    75% 0,
+    75% 12.5%,
+    87.5% 12.5%,
+    87.5% 25%,
+    100% 25%,
+    100% 75%,
+    87.5% 75%,
+    87.5% 87.5%,
+    75% 87.5%,
+    75% 100%,
+    25% 100%,
+    25% 87.5%,
+    12.5% 87.5%,
+    12.5% 75%,
+    0 75%,
+    0 25%,
+    12.5% 25%,
+    12.5% 12.5%,
+    25% 12.5%
+  );
+  background: #fffbc9;
+}
+
+.teide-moon {
+  position: absolute;
+  inset: 0 auto auto 0;
+}
+.teide-cumulus,
+.teide-cirrus {
+  width: 200%;
+}
+.teide-cumulus .teide-layer,
+.teide-cirrus .teide-layer {
+  background-size: 50% auto;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .teide-layer,
+  .teide-night,
+  .teide-flock {
+    transition: opacity 160ms ease-out;
+  }
+  .teide-sun,
+  .teide-moon {
+    transition: transform 110ms steps(2);
+  }
+  .teide-cumulus {
+    animation: teide-wind 94s steps(156) infinite;
+  }
+  .teide-cirrus {
+    animation: teide-wind 158s steps(156) infinite;
+  }
+}
+@keyframes teide-wind {
+  to {
+    transform: translateX(-50%);
+  }
+}
+.teide-flock {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.teide-flock i {
+  position: absolute;
+  left: -12px;
+  top: 44px;
+  width: 2px;
+  height: 2px;
+  color: #243453;
+  background: currentColor;
+  box-shadow:
+    -2px -2px,
+    2px -2px,
+    -4px -2px,
+    4px -2px;
+}
+.teide-flock i + i {
+  top: 36px;
+  animation-delay: 1.15s, 1.15s, 0.27s;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .teide-flock i {
+    animation:
+      swift-flight 24s steps(168) infinite,
+      swift-rise 24s steps(8) infinite,
+      wingbeat 1.2s steps(1) infinite;
+  }
+}
+@keyframes swift-flight {
+  0% {
+    transform: translate(0, 0);
+  }
+  38%,
+  100% {
+    transform: translateX(336px);
+  }
+}
+@keyframes swift-rise {
+  0% {
+    translate: 0 0;
+  }
+  38%,
+  100% {
+    translate: 0 -16px;
+  }
+}
+@keyframes wingbeat {
+  0%,
+  32%,
+  49% {
+    box-shadow:
+      -2px -2px,
+      2px -2px,
+      -4px -2px,
+      4px -2px;
+  }
+  16%,
+  41% {
+    box-shadow:
+      -2px 0,
+      2px 0,
+      -4px 2px,
+      4px 2px;
+  }
+}

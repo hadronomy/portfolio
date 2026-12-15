@@ -1,0 +1,47 @@
+---
+import { z } from 'astro/zod';
+import ArticleLink from '~/components/mdx/ArticleLink.astro';
+import { quotation, typographyAttributes } from '~/components/mdx/typography';
+
+const credit = z.string().trim().min(1);
+const schema = quotation.extend({
+  author: credit.optional(),
+  source: credit.optional(),
+  href: z.union([z.httpUrl(), z.string().regex(/^\/(?!\/)/)]).optional(),
+  lang: z.string().optional(),
+  class: z.string().optional(),
+});
+const props = z.discriminatedUnion('inline', [
+  schema.extend({ inline: z.literal(false).optional() }),
+  schema.omit({ author: true, source: true, kind: true }).extend({ inline: z.literal(true) }),
+]);
+type Props = z.infer<typeof props>;
+
+const quote = props.parse(Astro.props);
+const { href, lang, class: className } = quote;
+const attributes = typographyAttributes({ quote });
+const Credit = !quote.inline && quote.source ? 'cite' : 'span';
+const label = !quote.inline && (quote.source ?? quote.author);
+---
+
+{
+  quote.inline ? (
+    <q {lang} class={className} cite={href} {...attributes}>
+      <slot />
+    </q>
+  ) : quote.author || quote.source ? (
+    <figure class:list={['quotation', className]} {...attributes}>
+      <blockquote {lang} cite={href}>
+        <slot />
+      </blockquote>
+      <figcaption>
+        {quote.author && quote.source && <span>{quote.author}, </span>}
+        <Credit>{href ? <ArticleLink href={href}>{label}</ArticleLink> : label}</Credit>
+      </figcaption>
+    </figure>
+  ) : (
+    <blockquote {lang} class={className} cite={href} {...attributes}>
+      <slot />
+    </blockquote>
+  )
+}

@@ -1,0 +1,61 @@
+---
+import { Icon } from 'astro-icon/components';
+---
+
+<span class="sky" aria-hidden="true">
+  <Icon name="tabler:sun-filled" width="24" height="24" />
+  <span class="disc"></span>
+</span>
+
+<style>
+  .sky {
+    position: relative;
+    width: 24px;
+    height: 24px;
+    --settle: cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  .sky :global(svg) {
+    display: block;
+  }
+  .disc {
+    position: absolute;
+    inset: 3px;
+    border-radius: 50%;
+    background: currentColor;
+    transform: scale(0.56);
+    /* Keep the same disc as the rays fold in. The moving cut makes the crescent. */
+    mask: radial-gradient(circle 8px, transparent 93%, black 101%) no-repeat -25% 125% / 200% 200%;
+  }
+  :global(.dark) .disc {
+    mask-position: 23% 77%;
+    transform: translate(1px, -1px) scale(1);
+  }
+  :global(.dark) .sky :global(svg) {
+    opacity: 0;
+    transform: rotate(-45deg) scale(0.55);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    :global(button:not(:focus-visible)) .sky :global(svg) {
+      transition:
+        transform var(--theme-duration) var(--settle),
+        opacity 150ms ease-out;
+    }
+    :global(button:not(:focus-visible)) .disc {
+      transition:
+        transform var(--theme-duration) var(--settle),
+        mask-position var(--theme-duration) cubic-bezier(0.33, 1, 0.68, 1);
+    }
+    @media (hover: hover) and (pointer: fine) {
+      .sky {
+        transition: transform 210ms var(--settle);
+      }
+      :global(button:enabled:hover) .sky {
+        transform: rotate(12deg);
+      }
+      :global(button:enabled:active) .sky {
+        transform: rotate(-5deg);
+        transition-duration: 100ms;
+      }
+    }
+  }
+</style>

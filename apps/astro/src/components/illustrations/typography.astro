@@ -1,0 +1,292 @@
+---
+// Coordinates in the proof use a 256-unit em, with the baseline at y = 0.
+const guides = [
+  { name: 'Cap height', y: 66 },
+  { name: 'x-height', y: 112 },
+  { name: 'Baseline', y: 252 },
+  { name: 'Descender', y: 307 },
+];
+const anchors = [
+  [12, -70],
+  [70, -141],
+  [112, -140],
+  [141, -140],
+  [141, 1],
+  [77, 55],
+  [17, 24],
+  [42, 14],
+  [77, 32],
+  [112, 2],
+  [70, -2],
+  [77, -26],
+  [112, -71],
+  [77, -117],
+  [42, -71],
+];
+const handles = [
+  [12, -115],
+  [12, -26],
+  [35, -141],
+  [103, -141],
+  [141, 35],
+  [114, 55],
+  [44, 55],
+  [42, -99],
+  [104, -117],
+  [51, -117],
+  [112, -96],
+];
+---
+
+<letter-proof>
+  <div class="drawing" data-cursor="hint" data-cursor-label="Drag to adjust spacing">
+    <div class="ruler" aria-hidden="true"></div>
+    {
+      guides.map(({ name, y }) => (
+        <div
+          class:list={['guide', { baseline: y === 252 }]}
+          style={`top:${(y / 352) * 100}%`}
+          aria-hidden="true"
+        >
+          <span>{name}</span>
+        </div>
+      ))
+    }
+    <svg
+      viewBox="0 0 720 352"
+      role="img"
+      aria-label="A solid capital A and an outlined g. An arrow marks the gap adjusted by kerning."
+    >
+      <defs>
+        <pattern
+          id="engraving"
+          width="4"
+          height="4"
+          patternUnits="userSpaceOnUse"
+          patternTransform="rotate(32)"
+        >
+          <path d="M0 0V4" stroke="currentColor" stroke-width="1.15"></path>
+        </pattern>
+      </defs>
+      <g transform="translate(174 252)">
+        <path class="hair" d="M6 -207V78M177 -207V78"></path>
+        <path
+          fill="currentColor"
+          d="M6 0 72 -186H110L177 0H144L109 -101Q104 -114 99 -132Q94 -150 91 -164Q87 -150 83 -132Q77 -114 73 -101L39 0ZM43 -48V-73H140V-48Z"
+        ></path>
+      </g>
+      <g transform="translate(390 252)">
+        <g class="letter">
+          <path class="hair" d="M12 -207V78 M141 -207V78"></path>
+          <path
+            fill="url(#engraving)"
+            stroke="currentColor"
+            stroke-width="1.6"
+            d="M77 55 C44 55 25 41 17 24 L42 14 Q53 32 77 32 Q112 32 112 2 V-25 H109 Q98 -2 70 -2 C35 -2 12 -26 12 -70 C12 -115 35 -141 70 -141 Q99 -141 110 -117 H112 V-140 H141 V1 C141 35 114 55 77 55Z M77 -26 Q112 -26 112 -71 C112 -96 104 -117 77 -117 C51 -117 42 -99 42 -71 Q42 -26 77 -26Z"
+          ></path>
+          <path
+            class="tangents"
+            d="M12 -115V-26 M35 -141H103 M141 1V35 M44 55H114 M42 -71V-99 M51 -117H104 M112 -71V-96"
+          ></path>
+          <g class="handles">
+            {handles.map(([cx, cy]) => <circle {cx} {cy} r="2.35" />)}
+          </g>
+          <g fill="hsl(var(--background))" stroke="currentColor" stroke-width="1.5">
+            {anchors.map(([x, y]) => <rect x={x - 2.7} y={y - 2.7} width="5.4" height="5.4" />)}
+          </g>
+        </g>
+      </g>
+      <g class="pencil" aria-hidden="true">
+        <g transform="translate(356 63) rotate(-8)">
+          <path
+            d="M12 0Q8 11 6 26M19 11L7 19Q13 19 18 26M22 20C36 17 30 9 25 14C19 19 20 32 33 23M37 14L35 26Q40 10 46 14M50 14L48 25Q59 7 58 16C58 20 54 28 62 24M68 14L66 25M69 7L70 6M75 14L73 25C78 15 85 10 84 16L83 23Q83 28 88 23M103 15C99 8 89 20 91 25C94 29 101 17 104 13C103 23 98 44 90 40C83 36 99 30 112 26"
+          ></path>
+        </g>
+        <path
+          class="pointer"
+          d="M398 99C405 119 371 121 364 146Q359 163 368 186M358 177Q364 182 369 188L375 173"
+        ></path>
+      </g>
+      <path class="register" d="M652 165a13 13 0 1 1-26 0a13 13 0 1 1 26 0 M619 165h40m-20 -20v40"
+      ></path>
+    </svg>
+    <input type="range" min="-48" max="48" value="0" aria-label="Letter spacing" />
+  </div>
+</letter-proof>
+<style>
+  letter-proof {
+    display: block;
+    overflow: clip;
+    color: light-dark(#191919, #eee);
+    --guide: hsl(var(--foreground) / 0.2);
+  }
+  .drawing {
+    position: relative;
+    width: min(100%, 50rem);
+    margin: auto;
+    aspect-ratio: 720/352;
+    cursor: ew-resize;
+    touch-action: pan-y pinch-zoom;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .drawing > svg {
+    pointer-events: none;
+    position: relative;
+    width: 100%;
+    height: auto;
+  }
+  .guide,
+  .ruler {
+    position: absolute;
+    inset-inline: calc(50% - 50vw);
+    pointer-events: none;
+  }
+  .guide {
+    height: 1px;
+    background: repeating-linear-gradient(90deg, var(--guide) 0 3px, transparent 3px 7px);
+  }
+  .baseline {
+    background: var(--guide);
+  }
+  .guide span {
+    display: block;
+    position: absolute;
+    left: max(1rem, 50% - 19rem);
+    bottom: 5px;
+    color: light-dark(#616161, #a4a4a4);
+    font: 0.75rem/1.2 var(--font-mono);
+  }
+  .ruler {
+    top: 3%;
+    height: 13px;
+    background:
+      repeating-linear-gradient(90deg, var(--guide) 0 1px, transparent 1px 100px) top center / 100px
+        100% repeat-x,
+      repeating-linear-gradient(90deg, var(--guide) 0 1px, transparent 1px 50px) top center / 100px
+        8px repeat-x,
+      repeating-linear-gradient(90deg, var(--guide) 0 1px, transparent 1px 10px) top center / 100px
+        4px repeat-x;
+  }
+  .hair,
+  .register,
+  .tangents {
+    fill: none;
+    stroke: currentColor;
+  }
+  .hair {
+    opacity: 0.2;
+  }
+  .register {
+    opacity: 0.55;
+  }
+  .pencil {
+    fill: none;
+    stroke: var(--ink-sky);
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 2.15;
+  }
+  .letter .tangents,
+  .letter .handles {
+    color: var(--ink-sky);
+  }
+  .handles {
+    fill: currentColor;
+  }
+  input {
+    position: absolute;
+    inset: 9% 18% 0;
+    width: 64%;
+    height: 90%;
+    opacity: 0;
+    pointer-events: none;
+    margin: 0;
+  }
+  .drawing:has(:focus-visible) .letter {
+    outline: 2px solid currentColor;
+    outline-offset: 7px;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .handles circle {
+      transform-box: fill-box;
+      transform-origin: center;
+      transition: transform 180ms cubic-bezier(0.23, 1, 0.32, 1);
+    }
+    .drawing:active .handles circle {
+      transform: scale(1.45);
+    }
+  }
+  @media (max-width: 36rem) {
+    .drawing {
+      width: 112%;
+      margin-left: -6%;
+    }
+    .ruler {
+      height: 8px;
+    }
+    .guide span {
+      font-size: clamp(8px, 2.4vw, 11px);
+      bottom: 3px;
+      left: 0.625rem;
+    }
+    .register {
+      display: none;
+    }
+  }
+  @media (scripting: none) {
+    .drawing {
+      cursor: auto;
+    }
+    input {
+      display: none;
+    }
+  }
+</style>
+<script>
+  import { play } from '~/lib/sound';
+
+  class LetterProof extends HTMLElement {
+    connectedCallback() {
+      const input = this.querySelector('input')!;
+      const surface = this.querySelector<HTMLElement>('.drawing')!;
+      const letter = this.querySelector<SVGGElement>('.letter')!;
+      const pointer = this.querySelector<SVGPathElement>('.pointer')!;
+      let previous = input.valueAsNumber;
+      const update = () => {
+        if (input.valueAsNumber !== previous) {
+          play(input.valueAsNumber === 0 ? 'home' : 'tick');
+          previous = input.valueAsNumber;
+        }
+        // Only the g moves, so the gap's midpoint travels half as far.
+        pointer.setAttribute('transform', `translate(${input.valueAsNumber / 2} 0)`);
+        letter.setAttribute('transform', `translate(${input.value} 0)`);
+        input.setAttribute('aria-valuetext', `${input.value} units`);
+      };
+      // The native range handles keys and assistive input. Dragging on the drawing
+      // keeps touch browsers from jumping the range thumb to the initial press.
+      surface.onpointerdown = (event) => {
+        if (!event.isPrimary || event.button !== 0) return;
+        event.preventDefault();
+        const origin = input.valueAsNumber;
+        const scale = 720 / letter.ownerSVGElement!.getBoundingClientRect().width;
+        surface.setPointerCapture(event.pointerId);
+        surface.onpointermove = (move) => {
+          if (move.pointerId !== event.pointerId) return;
+          input.valueAsNumber = origin + (move.clientX - event.clientX) * scale;
+          update();
+        };
+      };
+      surface.onlostpointercapture = () => {
+        surface.onpointermove = null;
+      };
+      surface.ondblclick = () => {
+        input.value = input.defaultValue;
+        update();
+      };
+      input.oninput = update;
+      update();
+    }
+  }
+  customElements.define('letter-proof', LetterProof);
+</script>

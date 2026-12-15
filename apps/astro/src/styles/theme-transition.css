@@ -1,0 +1,28 @@
+:root {
+  --theme-duration: 260ms;
+}
+
+/* Hover colors follow the text while the palette changes. Press feedback
+   and the icon still have their own timing. */
+:root[data-theme-change] {
+  --hover-color-duration: 0s;
+
+  :is(.transition-colors, .motion-safe\:transition-colors) {
+    transition-duration: 0s;
+  }
+}
+
+/* The canvas changes continuously. Type and the surfaces behind it switch
+   together halfway through the color change, keeping the letters visible. */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (transition-behavior: allow-discrete) {
+    :root[data-theme-change='animate'] {
+      transition-property:
+        background-color, --theme-scheme, --foreground, --background, --muted-foreground,
+        --shortcut, --shortcut-shadow, --surface, --inset, --border, --cursor, --cursor-core;
+      transition-behavior: allow-discrete;
+      transition-duration: var(--theme-duration);
+      transition-timing-function: cubic-bezier(0.36, 0.1, 0.32, 1);
+    }
+  }
+}

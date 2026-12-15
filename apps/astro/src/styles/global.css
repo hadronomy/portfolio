@@ -1,4 +1,5 @@
 @import 'tailwindcss';
+@import './theme-transition.css';
 @import 'fumadocs-ui/css/neutral.css';
 @import 'fumadocs-ui/css/preset.css';
 
@@ -22,7 +23,8 @@
     `hsl(var(--x))` resolves correctly.
   */
   :root {
-    --background: 0 0% 100%;
+    --canvas: 0 0% 100%;
+    --background: var(--canvas);
     --surface: 0 0% 98%;
     --foreground: 0 0% 7.1%;
     --muted-foreground: 0 0% 49.4%;
@@ -54,11 +56,12 @@
     */
     --sticker-shadow: 0 0% 0% / 0.3;
 
-    color-scheme: light;
+    --theme-scheme: light;
+    color-scheme: var(--theme-scheme);
   }
 
   .dark {
-    --background: 0 0% 5.1%;
+    --canvas: 0 0% 5.1%;
     --surface: 0 0% 7.8%;
     --foreground: 0 0% 100%;
     --muted-foreground: 0 0% 56.1%;
@@ -84,7 +87,7 @@
        contact shadow goes to zero rather than getting darker. */
     --sticker-shadow: 0 0% 0% / 0;
 
-    color-scheme: dark;
+    --theme-scheme: dark;
   }
 
   :root {
@@ -145,8 +148,14 @@
     @apply border-border box-border;
   }
 
+  html {
+    /* Reserve space for classic scrollbars and let the OS manage overlays. */
+    scrollbar-gutter: stable;
+    background-color: hsl(var(--canvas));
+  }
+
   body {
-    @apply bg-background text-foreground font-sans antialiased overflow-x-hidden;
+    @apply text-foreground font-sans antialiased overflow-x-hidden;
   }
 
   /*
@@ -164,34 +173,6 @@
     cursor: none !important;
   }
 
-  /*
-    Page entry.
-
-    Every block of the page arrives soft and slightly low and resolves sharp —
-    transitions.dev's texts-reveal, at 560ms with the blocks 80ms apart. The
-    recipe's own 500 and 40 are tuned for two lines of a headline; across nine
-    blocks a 40ms cascade is over before it reads as one, and 80ms is the top
-    of the useful range before a page stops arriving and starts queueing. The
-    travel and blur are up from the token defaults for the same reason: a
-    section is a far larger object than a line of text, and the same distance
-    across it reads as less movement.
-
-    Driven by an animation rather than a transition out of `@starting-style`,
-    which is what the prototype used. A transition needs `filter: blur(0)` left
-    declared at rest, and any filter other than `none` makes an element a
-    stacking context *and* a containing block for fixed descendants — nine
-    sections would quietly reparent anything positioned against the viewport
-    inside them. An animation with `backwards` holds the opening frame through
-    its own delay and then leaves nothing behind at all.
-
-    Nothing is gated on script. The keyframe has only a `from`, so the state
-    being animated towards is the element's own: if the animation never runs,
-    the page is simply the page.
-
-    Only the first three blocks are above the fold, so what is felt is the
-    header, the intro and the work row — three beats, the last landing around
-    800ms. The rest inherit the rhythm with nobody watching.
-  */
   @keyframes page-entry {
     from {
       opacity: 0;
@@ -201,9 +182,7 @@
   }
 
   @media (prefers-reduced-motion: no-preference) {
-    body > header,
-    main > *,
-    body > footer {
+    main:where(:not(:has(> #intro, > .writing-index, > .essay))) > * {
       animation: page-entry 560ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
     }
 
@@ -214,7 +193,6 @@
     main > *:nth-child(5) { animation-delay: 400ms; }
     main > *:nth-child(6) { animation-delay: 480ms; }
     main > *:nth-child(7) { animation-delay: 560ms; }
-    body > footer { animation-delay: 640ms; }
   }
 
   /*
@@ -231,30 +209,6 @@
       transparent
     );
     box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.22);
-  }
-
-  /* 
-     SCROLLBAR STYLING 
-  */
-  ::-webkit-scrollbar {
-    width: 8px;
-    height: 8px;
-    background: transparent;
-  }
-
-  ::-webkit-scrollbar-track {
-    background: transparent;
-  }
-
-  ::-webkit-scrollbar-thumb {
-    background: hsl(var(--muted-foreground) / 0.4);
-    border-radius: 4px;
-    border: 2px solid transparent; /* Creates padding around the thumb */
-    background-clip: content-box;
-  }
-
-  ::-webkit-scrollbar-thumb:hover {
-    background-color: hsl(var(--muted-foreground) / 0.7);
   }
 
   /*

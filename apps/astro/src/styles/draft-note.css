@@ -1,0 +1,9 @@
+@import '@fontsource-variable/caveat';
+
+.draft-note {
+  --accent: var(--ink-lemon);
+  color: var(--accent);
+  font:
+    530 1.25rem/1 'Caveat Variable',
+    cursive;
+}

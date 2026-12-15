@@ -34,14 +34,22 @@ function watch() {
   watching = true;
   const touch = window.matchMedia('(pointer: coarse)');
   const ends = 'onscrollend' in window;
+  let position = window.scrollY;
   const rest = () => {
     window.clearTimeout(settle);
     set(false);
   };
+  // History restoration queues a scroll event even though the destination
+  // is already at rest. Only movement from that position starts a fling.
+  document.addEventListener('astro:after-swap', () => {
+    position = window.scrollY;
+    rest();
+  });
   addEventListener(
     'scroll',
     () => {
-      if (!touch.matches) return;
+      if (!touch.matches || position === window.scrollY) return;
+      position = window.scrollY;
       window.clearTimeout(settle);
       settle = window.setTimeout(rest, ends ? BACKSTOP_MS : SETTLE_MS);
       set(true);
@@ -61,9 +69,4 @@ export function onTouchScroll(listener: (scrolling: boolean) => void) {
   return () => {
     listeners.delete(listener);
   };
-}
-
-/** Whether a touch scroll is under way at this moment. */
-export function isTouchScrolling() {
-  return scrolling;
 }

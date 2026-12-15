@@ -1,0 +1,114 @@
+---
+import { Icon } from 'astro-icon/components';
+import '~/styles/section-action.css';
+import Ink from '~/components/mdx/Ink.astro';
+import { writingPalette } from '~/components/mdx/ink';
+import Section from '~/components/core/Section.astro';
+import WritingList from '~/components/core/WritingList.astro';
+import Layout from '~/layouts/Layout.astro';
+import type { Post } from '~/lib/posts';
+import { type Tag, tagSlug, tagUrl } from '~/lib/tags';
+import TagList from '~/components/mdx/TagList.astro';
+import { breadcrumbData, pageUrl } from '~/lib/seo';
+
+interface Props {
+  posts: Post[];
+  tags: Tag[];
+  active?: Tag;
+}
+const { posts: allPosts, tags, active } = Astro.props;
+const posts = active
+  ? allPosts.filter((post) => post.data.tags.some((name) => tagSlug(name) === active.slug))
+  : allPosts;
+const title = active ? `Writing about ${active.name}` : 'Writing';
+const page = active ? tagUrl(active.slug) : '/blog/';
+---
+
+<Layout
+  title={`${title} | Pablo Hernández`}
+  description={active
+    ? `Articles by Pablo Hernández about ${active.name}.`
+    : 'Engineering notes from Pablo Hernández on web development, product interfaces, AI systems, and open-source software.'}
+  back={active ? '/blog/' : '/'}
+  noindex={posts.length === 0}
+  structuredData={posts.length > 0
+    ? [
+        {
+          '@type': 'CollectionPage',
+          url: pageUrl(page),
+          name: title,
+          inLanguage: 'en',
+        },
+        breadcrumbData([
+          { name: 'Home', path: '/' },
+          { name: 'Writing', path: '/blog/' },
+          ...(active ? [{ name: active.name, path: page }] : []),
+        ]),
+      ]
+    : []}
+>
+  <div class="writing-index" style={writingPalette}>
+    <Section gap={32}>
+      <div class="flex items-center justify-between">
+        <h1><Ink kind="underline" color="sky">Writing</Ink></h1>
+        <a href="/rss.xml" data-astro-reload class="section-action">
+          <span><Icon name="tabler:rss" aria-hidden="true" /> RSS</span>
+        </a>
+      </div>
+      <TagList {tags} {active} total={allPosts.length} />
+    </Section>
+    {
+      posts.length > 0 ? (
+        <WritingList {posts} archive />
+      ) : (
+        <Section>
+          <p>
+            There are no published articles yet. Subscribe to the{' '}
+            <a href="/rss.xml" data-astro-reload>
+              RSS feed
+            </a>{' '}
+            to get the first one.
+          </p>
+        </Section>
+      )
+    }
+  </div>
+</Layout>
+
+<style>
+  .writing-index {
+    display: grid;
+    gap: 1rem;
+    padding-block: 1.25rem 2rem;
+  }
+  h1 {
+    font-size: clamp(2.5rem, 7vw, 3.5rem);
+    font-weight: 565;
+    letter-spacing: -0.055em;
+    line-height: 1.1;
+  }
+  p {
+    max-width: 44ch;
+    color: light-dark(#595959, #bcbcbc);
+    line-height: 1.65;
+    text-wrap: pretty;
+  }
+  p a {
+    color: hsl(var(--foreground));
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .section-action:hover :global(path) {
+      animation: signal 360ms ease-out;
+    }
+    .section-action:hover :global(path:nth-last-child(2)) {
+      animation-delay: 80ms;
+    }
+    @keyframes signal {
+      35% {
+        opacity: 0.35;
+      }
+    }
+  }
+</style>

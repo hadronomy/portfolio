@@ -1,0 +1,41 @@
+---
+import '~/styles/section-action.css';
+import { IconDownload } from '@tabler/icons-react';
+import { getRelativeLocaleUrl } from 'astro:i18n';
+import { defaultLocale, type Locale } from '~/i18n/locales';
+
+interface Props {
+  locale?: Locale;
+}
+const { locale = defaultLocale } = Astro.props;
+---
+
+<a
+  class="section-action"
+  href={`${getRelativeLocaleUrl(locale, '')}cv.pdf`}
+  hreflang={locale}
+  lang={locale}
+  type="application/pdf"
+  download={`Pablo_Hernandez-CV-${locale}.pdf`}
+  data-astro-reload
+>
+  <span><slot /><IconDownload size={16} stroke={1.85} aria-hidden="true" /></span>
+</a>
+
+<script>
+  import { play } from '~/lib/sound';
+
+  document.addEventListener('astro:page-load', () => {
+    for (const cv of document.querySelectorAll<HTMLAnchorElement>('a.section-action[download]')) {
+      // A quick click can start and end between paints. Let the arrow reach the tray.
+      let release: number;
+      cv.addEventListener('click', (event) => {
+        play('place');
+        if (event.detail === 0 || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        window.clearTimeout(release);
+        cv.dataset.landing = '';
+        release = window.setTimeout(() => delete cv.dataset.landing, 115);
+      });
+    }
+  });
+</script>

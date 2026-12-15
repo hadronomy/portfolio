@@ -76,7 +76,6 @@ const layers = Array.from({ length: LAYERS }, (_, index) => {
 <style>
   .scroll-blur {
     opacity: 0;
-    transition: opacity 300ms ease-out;
   }
 
   .scroll-blur[data-edge='top'] {
@@ -105,21 +104,28 @@ const layers = Array.from({ length: LAYERS }, (_, index) => {
     display: none;
   }
 
-  @starting-style {
-    .scroll-blur[data-visible] {
-      opacity: 0;
+  @media (prefers-reduced-motion: no-preference) {
+    .scroll-blur[data-animate] {
+      transition: opacity 220ms cubic-bezier(0.23, 1, 0.32, 1);
+    }
+
+    @starting-style {
+      .scroll-blur[data-animate][data-visible] {
+        opacity: 0;
+      }
     }
   }
 </style>
 
 <script>
-  import { isTouchScrolling, onTouchScroll } from '~/lib/touch-scroll';
+  import { onTouchScroll } from '~/lib/touch-scroll';
 
   const THRESHOLD = 24;
 
-  let frame = 0;
   let top: HTMLElement | null = null;
   let bottom: HTMLElement | null = null;
+  let position = 0;
+  let max = 0;
 
   /*
     Runs once per scrolled frame. `toggleAttribute` with a force is a no-op
@@ -127,37 +133,44 @@ const layers = Array.from({ length: LAYERS }, (_, index) => {
     invalidates no style.
   */
   const update = () => {
-    frame = 0;
-
     const y = window.scrollY;
-    const max = document.documentElement.scrollHeight - window.innerHeight;
+    position = y;
 
     top?.toggleAttribute('data-visible', y > THRESHOLD);
     // Hidden once the page bottom is reached; there is nothing left to fade.
     bottom?.toggleAttribute('data-visible', max - y > THRESHOLD);
   };
 
-  const rest = (scrolling: boolean) => {
-    top?.toggleAttribute('data-touch-scrolling', scrolling);
-    bottom?.toggleAttribute('data-touch-scrolling', scrolling);
+  // Astro restores scroll before after-swap. Both edges must be ready for
+  // the incoming snapshot, even if the page scripts are still loading.
+  const measure = () => {
+    max = document.documentElement.scrollHeight - window.innerHeight;
+    update();
   };
-
-  // A navigation swaps the body, and both strips with it.
+  const layout = new ResizeObserver(measure);
   const bind = () => {
+    layout.disconnect();
     top = document.querySelector('.scroll-blur[data-edge="top"]');
     bottom = document.querySelector('.scroll-blur[data-edge="bottom"]');
-    update();
-    rest(isTouchScrolling());
+    measure();
+    layout.observe(document.body);
   };
 
-  const schedule = () => {
-    if (frame) return;
-    frame = requestAnimationFrame(update);
-  };
-
-  addEventListener('scroll', schedule, { passive: true });
-  addEventListener('resize', schedule, { passive: true });
-  onTouchScroll(rest);
-  document.addEventListener('astro:page-load', bind);
+  addEventListener(
+    'scroll',
+    () => {
+      if (window.scrollY === position) return;
+      top?.toggleAttribute('data-animate', true);
+      bottom?.toggleAttribute('data-animate', true);
+      update();
+    },
+    { passive: true }
+  );
+  addEventListener('resize', measure, { passive: true });
+  onTouchScroll((scrolling) => {
+    top?.toggleAttribute('data-touch-scrolling', scrolling);
+    bottom?.toggleAttribute('data-touch-scrolling', scrolling);
+  });
+  document.addEventListener('astro:after-swap', bind);
   bind();
 </script>

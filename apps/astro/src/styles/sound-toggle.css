@@ -1,0 +1,26 @@
+/* Both Tabler glyphs share the same speaker. Only the waves and the cross move. */
+.sound-toggle svg + svg path:first-child {
+  visibility: hidden;
+}
+.sound-toggle[aria-pressed='false'] svg:first-child path:not(:last-child),
+.sound-toggle[aria-pressed='true'] svg + svg path:last-child {
+  opacity: 0;
+  transform: scale(0.62);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sound-toggle path {
+    transform-box: fill-box;
+    transform-origin: center;
+    transition:
+      opacity 95ms ease-out,
+      transform 150ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  .sound-toggle[aria-pressed='true'] svg:first-child path:nth-child(2) {
+    transition-delay: 36ms;
+  }
+}
+@media (scripting: none) {
+  .sound-toggle {
+    display: none;
+  }
+}

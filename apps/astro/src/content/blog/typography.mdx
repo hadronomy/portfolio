@@ -1,140 +1,137 @@
 ---
 title: 'Typography specimen'
-description: 'Every element the article layout has to handle, on one page, so the type can be judged against itself rather than one post at a time.'
+description: 'A closer look at letterforms, spacing and the rhythm of a page, from the first line to the last footnote.'
 pubDate: 2026-08-07
-heroImage: './images/blog-placeholder-1.jpg'
-state: 'draft'
+heroImage: './images/type-proof.png'
+heroImageAlt: 'The capital A and the outline of a lowercase g on the same baseline.'
+state: 'published'
+tags: [Typography, CSS, Design]
 ---
 
-This post is a test fixture. It stays a draft forever, so it renders under
-`astro dev` and never reaches the build, the feed or the sitemap. Its job is to
-put every element the layout has to handle on one page — dense on purpose,
-because spacing problems only show up when blocks sit next to each other.
+import { IconSun, IconMoon } from '@tabler/icons-react'
 
-The running text is 16/24 in `muted-foreground`. Anything that raises its voice
-moves to `foreground`, and that single move carries the hierarchy. Read down the
-page and check that the greys stay consistent, that nothing collides, and that
-both themes hold.
+Look at the <Ink kind="circle">gap</Ink> between the **A** and the <Ink kind="text" color="sky">g</Ink>.
+The slant of the A leaves a wedge of space beside the curve of the g.
+Drag the letters closer together. When do they start to feel like a pair?
 
-# A first-level heading
+## The rhythm of a page
 
-The post title above is already the document's `h1`, so a post should never open
-a second one. This is here because the layout still has to style the case, and a
-specimen that skips a case is not a specimen.
+Spacing works at <Ink kind="underline">every scale</Ink>. The space inside a letter affects
+the shape of a word. The space between two paragraphs tells you when one
+thought ends and the next begins.
 
-## A second-level heading
+### Reading a heading
 
-Second-level headings open a passage. They take 48px above and 16px below, so
-they bind to the text under them instead of floating between two blocks. This
-paragraph exists to prove the binding.
+<Note kind="loop" text="Try squinting at the page" color="rose">
 
-A second paragraph, to show the 20px that separates two blocks of running text
-from each other. It should read as a smaller gap than the one above the heading
-— if it does not, the rhythm is wrong.
+A heading belongs to the paragraph that follows it. Give it
+<Ink>more room above than below</Ink> and you can see that relationship
+even when the words blur.
 
-### A third-level heading
+</Note>
 
-Third-level headings sit inside a passage rather than opening one, so they take
-40px above. Some **bold text** for the weight and colour shift, some *italic
-text*, an [inline link](/blog) to check the underline offset, and some
-`inline code` to check that the chip does not push the line height around.
+#### Small changes
 
-#### A fourth-level heading
-
-Core has eight text styles and no size between body and the third-level
-heading. Rather than invent a ninth, this level takes the kicker treatment — the
-one place the design uses mono.
+Try reading this line with its *emphasis*, a **bold word**, an [inline link](/blog/)
+and a `line-height` value. Each draws the eye a little differently.
 
 ## Lists
 
-An unordered list, one level deep and then nested:
+A list has **two alignments** to get right.
 
-- A first item, long enough to wrap onto a second line so the hanging indent can
-  be checked against the marker column.
-- A second item.
-  - A nested item, which changes marker.
-  - Another nested item.
-- A third item.
+- The markers sit in the margin. When an item wraps, its second line starts
+  under the **first word**.
+- The next level needs room of its own.
+  - Tight spacing keeps related items together.
+  - A deeper indent shows which items belong to the same group.
 
-An ordered list, for steps that have an order:
+Try a quick test.
 
-1. Read the values out of the design file.
-2. Only measure pixels when the file does not carry the answer.
-3. Say which of the two you did.
+1. Narrow the browser window.
+2. Increase the text size.
+3. Follow the <Ink kind="underline" color="mint">left edge</Ink> of each line.
 
 ## Quotes
 
-> A quote is a tonal panel rather than a left rule. `surface` is the same two
-> percent lift the writing rows use on hover, so the page has one idea of a
-> raised surface instead of two.
->
-> The italic is switched off deliberately. Inter's variable italic is a
-> synthesised oblique and sets badly at body size.
+> Look away from the <Ink kind="circle" color="rose">words</Ink> for a moment. Can you still see where one
+> section ends and the next begins?
+
+Set `line-height` to `1.2`, then `1.6`. At what point does the paragraph
+start to feel <q>too loose</q>?
 
 ## Code
 
-A plain block with a title and line numbers:
+While [Inter](https://rsms.me/inter/) loads, this page uses Arial. A small change to the size of
+the <Ink kind="low">fallback font</Ink> helps keep the words on the same lines.
 
-```css title="tokens.css" lineNumbers
-:root {
-  --background: 0 0% 100%;
-  --foreground: 0 0% 7.1%;
-  --muted-foreground: 0 0% 49.4%;
+```css title="global.css" lineNumbers=137
+@font-face {
+  font-family: 'Inter Fallback';
+  src: local('Arial');
+  ascent-override: 90.2%;
+  descent-override: 22.48%;
+  line-gap-override: 0%;
+  size-adjust: 107.4%; /* [!code highlight] */
 }
 ```
 
-A type-checked block. Hover any identifier for its type; the `^?` query pins one
-open:
+At 200 words per minute, an 84-word note takes about 25 seconds to
+read. The highlight shows why its reading time still says **one minute**.
+Hover or tap a name to see its type.
 
-```ts twoslash
-type Post = { body?: string };
-
-/** Whole minutes at 200 wpm, which is what the writing rows show. */
-function readingMinutes(post: Post): number {
-  const words = post.body?.trim().split(/\s+/).length ?? 0;
-  return Math.max(1, Math.round(words / 200));
+```ts twoslash title="reading-time.ts"
+function readTime(words: number) {
+  const time = Math.round(words / 200);
+  return Math.max(1, time); // [!code highlight]
 }
 
-const minutes = readingMinutes({ body: 'one two three four five' });
+const minutes = readTime(84);
 //    ^?
 ```
 
-Press <kbd>C</kbd> anywhere on the site to copy my email — the key cap here is
-the same component the home page uses.
+A keyboard shortcut can sit in a line of text too. Press <kbd>C</kbd> to copy
+my email address.
 
----
+<Scribble kind="orbit" color="sky" />
 
 ## Maths
 
-Inline maths, $c^2 = a^2 + b^2$, sits on the same baseline as the text around
-it. Display maths gets its own block:
+At 18% of the luminance of white, a grey looks about halfway between
+black and white. The CIE lightness scale expresses that difference as
+$L^*$, from 0 to 100.
 
-$$
-L^* = 116 \, f\!\left(\frac{Y}{Y_n}\right) - 16
-$$
+<Equation name="lightness" />
 
-That is the CIE lightness function. The whole palette is achromatic, so
-lightness is the only channel doing any work[^1] — which is why a hue introduced
-anywhere reads as a mistake rather than an accent.
+Drag the <Ink kind="text" color="mint">fraction</Ink> or tap it to enter a percentage.
+How much luminance gives you a <Ink kind="wash" color="sky">lightness of 75</Ink>?
 
 ## Tables
 
-| Token              | Light      | Dark       |
-| ------------------ | ---------- | ---------- |
-| `background`       | 100%       | 5.1%       |
-| `surface`          | 98%        | 7.8%       |
-| `foreground`       | 7.1%       | 100%       |
-| `muted-foreground` | 49.4%      | 56.1%      |
-| `inset`            | 94.9%      | 12.2%      |
+These percentages use HSL lightness.[^1] Compare the same token in both themes.
+
+| Token | <IconSun aria-hidden="true" size={16}/> Light | <IconMoon aria-hidden="true" size={16}/> Dark |
+| --- | ---: | ---: |
+| `background` | <Swatch tone={100} /> | <Swatch tone={5.1} /> |
+| `surface` | <Swatch tone={98} /> | <Swatch tone={7.8} /> |
+| `foreground` | <Swatch tone={7.1} /> | <Swatch tone={100} /> |
+| `muted-foreground` | <Swatch tone={49.4} /> | <Swatch tone={56.1} /> |
+| `inset` | <Swatch tone={94.9} /> | <Swatch tone={12.2} /> |
 
 ## Images
 
-![A placeholder, standing in for a real figure.](./images/blog-placeholder-1.jpg)
+<figure class="ink">
 
-Images fill the measure, take the same 12px radius as the code blocks and carry
-a self-coloured border so they do not float free of the column.
+![The lowercase g in Inter at weights 300, 500 and 700.](./images/inter-weights.svg)
 
-[^1]:
-    Contrast comes from lightness alone. That is a constraint, not a shortfall:
-    it survives greyscale printing, colour-blind readers and a bad display
-    without a second thought.
+<figcaption>Inter at three weights, set at the same size.</figcaption>
+</figure>
+
+<Note kind="brace" text="Typographers call this space a counter." color="sage">
+
+Watch the <Ink kind="underline" color="sky">white space</Ink> inside the **g** shrink as
+the strokes get thicker. The baseline stays put, but the heavier letter takes
+up more space on the line.
+
+</Note>
+
+[^1]: The percentages in the table are HSL lightness values. They use a different scale from CIE lightness.

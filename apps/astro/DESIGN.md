@@ -58,7 +58,7 @@ this composition without competing for attention.
 
 ### Palette and materials
 
-- Keep page surfaces and text achromatic.
+- Keep page surfaces and body text achromatic. Use color for article annotations and links.
 - Keep authentic brand colors where the composition calls for them.
 - Treat the existing blue badge and status colors as specific exceptions.
 - Use `src/lib/status.ts` for status colors. Keep those colors out of unrelated UI.
@@ -73,6 +73,227 @@ Tailwind bindings live in `tailwind.config.ts`.
 Theme-specific edges use `--border-light-only` and `--border-dark-only`.
 The keycap and sticker contact shadows use zero alpha in dark mode. This keeps
 one token for each effect.
+
+### Article byline and tags
+
+Add an optional list to the MDX frontmatter.
+
+```yaml
+tags: [Typography, CSS, Design]
+```
+
+The article keeps this order. The writing index sorts the topics by name.
+Each topic links to an archive such as `/blog/tag/css/`. The archive, counts,
+and RSS categories use the same visible posts. A draft can add a topic in
+development without publishing its archive.
+
+Use the same spelling across posts. The URL ignores case, and the schema
+rejects two tags with the same URL on one post. New topics get a tag icon.
+To give a topic its own icon and pen, add its slug to `symbol` in
+`src/components/mdx/TagList.astro`.
+
+Keep the topic name visible when the icon changes to a count. The byline
+and tags use `Flip` to reserve space for both states. The reading time and
+the pace shown on the clock share `wordsPerMinute` in `src/lib/posts.ts`.
+
+### Article annotations
+
+Every blog post in MDX has access to `Ink`, `Note`, and `Scribble` without imports.
+Use Markdown `**bold**` for strong emphasis. Save ink for a detail the reader can
+look for in the text or a figure.
+
+| Mark | MDX | Default color |
+| --- | --- | --- |
+| Broad felt tip | `<Ink>more room above</Ink>` | `lemon` |
+| Translucent wash | `<Ink kind="wash">lightness</Ink>` | `mint` |
+| Low stroke | `<Ink kind="low">fallback font</Ink>` | `sky` |
+| Pencil underline | `<Ink kind="underline">left edge</Ink>` | `rose` |
+| Pencil circle | `<Ink kind="circle">gap</Ink>` | `sky` |
+| Colored type | `<Ink kind="text">curve</Ink>` | `mint` |
+
+Choose one ink by name for `Ink`, `Note`, `Scribble`, `InlineCode`, or `Quote`.
+The Riso palette includes `sky`, `lagoon`, `mint`, `sage`, `lemon`, `poppy`, `rose`, and `mist`.
+For example, pair `<Ink color="lagoon">letter spacing</Ink>` with a
+`<Note color="lagoon" text="Look between the letters">` around the paragraph.
+The highlight uses a pale tint. The note uses dark ink on a light page and
+pastel ink on a dark page. Edit the shades in [ink.ts](src/components/mdx/ink.ts).
+
+Keep circles short. Each line gets its own stroke when a phrase wraps.
+
+#### Margin notes
+
+Wrap the passage in `Note`. Keep the note short and leave a blank line on each
+side of the paragraph so MDX parses the Markdown. On narrow screens the note
+sits below the passage. Pointers turn back towards the text, and braces and
+brackets run horizontally.
+
+```mdx
+<Note kind="loop" text="Try squinting at the page" color="rose">
+
+Give the heading <Ink>more room above than below</Ink>.
+
+</Note>
+```
+
+| Use | Note kinds |
+| --- | --- |
+| Point to the first line | `loop`, `sweep`, `elbow`, `spring`, `trail`, `bolt` |
+| Group a passage | `brace`, `bracket` |
+| Emphasize the note itself | `rays`, `spark`, `heart`, `underline` |
+
+#### Section dividers
+
+Put a single `Scribble` between paragraphs or before a heading.
+
+```mdx
+<Scribble kind="orbit" color="sky" />
+```
+
+| Drawing | Scribble kinds |
+| --- | --- |
+| Pen strokes | `loop`, `flourish`, `ribbon`, `knot` |
+| Patterns | `wave`, `scallop`, `zigzag`, `hatch` |
+| Stars | `stars`, `asterism`, `comet`, `orbit` |
+| Ornaments | `sprig`, `flower`, `heart`, `bow` |
+| Landscapes | `sunrise`, `peaks`, `tide`, `birds` |
+| Sketches | `plane`, `sail`, `whale`, `cat` |
+
+Both components default to `kind="loop"` and `color="sky"`.
+The [drawings](src/components/mdx/marks.ts) define the available kinds.
+
+### Article links
+
+Write `[Inter](https://rsms.me/inter/)` to show the site's favicon beside
+an underlined label. The mark stays with the first word as the line wraps.
+Pause over the link to see the hostname and cursor preview. Keyboard focus
+shows the destination. A single tap opens the link.
+
+Internal links use Slip and show the destination on hover. Set
+`typography.link.kind` to change the article's internal link style. To change
+one link, use `Link` without an import. Choose `favicon`, `slip`, `type` or
+`pencil`. Use `color` for an [ink](#article-annotations) or a pair of hex
+colors for light and dark themes.
+
+```mdx
+<Link kind="pencil" color="mint" href="/blog/">More writing</Link>
+<Link href="https://github.com/hadronomy" preview="/previews/github.webp">GitHub</Link>
+<Link href="https://rsms.me/inter/" preview={false}>Inter</Link>
+```
+
+Astro reads the destination once for the icon and the social image. It
+serves both as local WebPs. Links to sections of the same page share these
+files. The build reuses cached files for a day and keeps the last good copy
+if a request fails. A small globe takes the place of a missing favicon.
+
+Use a local path in `favicon` or `preview` to supply that asset. Keep the
+subject near the center of the image for the wide preview. Set
+`favicon={false}` to use the globe. Set `preview={false}` for private links
+to skip all discovery and show the hostname alone in the cursor.
+
+### Inline code and quotations
+
+Backticks give you Inset code. A Markdown `>` gives you a Quill quotation.
+Use `<q>too loose</q>` for a short quotation in a sentence. The browser supplies
+the punctuation. You do not need imports.
+
+To change the defaults for one article, add `typography` to its frontmatter.
+Each setting is optional. These settings leave fenced code and type hints alone.
+
+```yaml
+typography:
+  code:
+    kind: plain
+    color: mint
+  quote:
+    kind: bracket
+    color: { light: '#235ea9', dark: '#9bcbff' }
+```
+
+| Element | Available kinds |
+| --- | --- |
+| Inline code | `inset`, `plain`, `pencil`, `ticks` |
+| Block quotation | `quill`, `bracket`, `brace` |
+
+Use any ink from the [annotation palette](#article-annotations). For a custom color, supply
+both themes as six-digit hex values. Check the contrast on both backgrounds.
+Quote colors apply to the punctuation or margin mark.
+
+To override one passage, use `InlineCode` or `Quote`. A color on its own keeps
+the article's style. Both components accept a CSS `class`.
+
+```mdx
+Try <InlineCode color="sky" kind="inset">line-height</InlineCode>.
+
+The Spanish term is <Quote inline lang="es" color="mint">interlineado</Quote>.
+
+<Quote author="Pablo Hernández" source="Typography specimen" href="/blog/typography/">
+
+Look away from the words for a moment. Can you still see where one
+section ends and the next begins?
+
+</Quote>
+```
+
+Omit any credit you do not have. With `href`, the title links to the source.
+If you give only the author and URL, the name becomes the link. Use a site path
+that starts with `/` or an HTTP or HTTPS URL.
+
+### Equations, lists and tables
+
+Every post gets these components through the blog route. Use Markdown lists,
+task lists and tables as usual. The ordered list keeps its start number.
+Use `:---`, `:---:` and `---:` for left, centre and right alignment. A wide
+table or display equation scrolls within the reading column.
+
+Use `$...$` for inline maths and `$$...$$` for display maths. To let the reader
+change a value, put an equation on its own line.
+
+```mdx
+<Equation name="lightness" />
+
+<Equation name="hypotenuse" />
+```
+
+Hover over a marked term to highlight its label. Drag the term to see its
+value in place. The other symbols stay visible. Release to see the formula
+again. Hold Shift when you start a drag for finer control. Click or tap to
+type. Tab focuses each term. Up and Down change one step. Home and End select the limits. Enter accepts the edit and Escape
+restores the value from the start of the edit. Reset restores all inputs.
+
+To add a formula, create a file such as `src/equations/area.ts`. Use the file
+name in MDX, for example `<Equation name="area" />`.
+
+```ts
+import { defineEquation } from '~/components/mdx/equation';
+
+export default defineEquation({
+  tex: String.raw`\term{result}{A} = \pi \term{radius}{r}^2`,
+  inputs: {
+    radius: { label: 'Radius', color: 'mint', min: 0, max: 10, step: 0.1, initial: 2 },
+  },
+  result: { label: 'Area', color: 'sky', digits: 2 },
+  calculate: ({ radius }) => Math.PI * radius ** 2,
+});
+```
+
+Use `\term{key}{symbol}` for each input and `\term{result}{symbol}` for the
+answer. Repeat a key to link all its occurrences. The build checks names,
+ranges and initial values. Use the same ink names as `Ink`. An optional
+`unit` follows the number. An input can set `ramp: ['black', 'white']` to
+show a colour sample that changes with the input in linear sRGB.
+Keep the calculation pure. The server and the browser use the same function.
+
+Use `Swatch` in a Markdown cell or in prose. A tone is an HSL grey percentage.
+A colour takes three or six hex digits. Add a child to replace the printed value.
+
+```mdx
+| Paper | Ink |
+| :--- | ---: |
+| <Swatch tone={98} /> | <Swatch color="#205bad">Sky</Swatch> |
+```
+
+For captions, row headers or grouped cells, use `<Table caption="…">` with
+native `thead`, `tbody`, `tr`, `th` and `td` elements.
 
 ### Type and layout
 
@@ -97,56 +318,84 @@ independently of their visual size.
 | Section internal gaps     | 16px, 24px, 32px                                |
 | Gap between page sections | 40px, owned by `Layout.astro`                   |
 | Row hover fill            | Full width, square edges, aligned inner content |
-| Work prints               | 4:3 artwork; placement owns width and rotation |
+| Work prints               | 4:3 stills in white mats over a 16:9 film      |
 | Personal photos           | 184×248px, 10px radius, 8px mat inset           |
 
 The reference widths are checkpoints, not a complete responsive test.
 The layout must also work between breakpoints, at 320px, and with enlarged text.
 
+Use the Meridian header on every page. Keep the year or Back on the left.
+Anchor the UTC clock and theme button to the right. Keep the header and
+footer out of the page entrance animation.
+
+The clock opens a comparison between Tenerife and the visitor's time zone.
+Keep the header clock live while the visitor moves the 15-minute ruler.
+Format both rows from one instant so date changes and daylight saving agree.
+
+The Teide sprite sheet uses 156 × 72 pixel frames at 2×. Crop the sides
+on narrow screens. Each plane has five palettes in order of increasing solar
+elevation. The planes are sky, cumulus, cirrus and land. The clouds tile
+horizontally. Keep the sun, moon and stars behind both cloud layers.
+With reduced motion, show the selected time without ambient animation.
+
+Use the Letter profile on every screen. Keep the portrait beside the name and
+role when they fit. Start the bio and email shortcut at the portrait's left
+edge, even on wide screens.
+
+From Selected work through Contact, use `.index-row` inside a container that
+measures the column after padding. Its `--keyline` in `src/styles/index-row.css`
+sets the inner edge. The project number, dates and contact labels occupy the
+margin. Align captions, experience entries, expanded skills, article titles,
+and contact details to the inner edge. At less than 17rem of available
+space, stack labels above the text.
+
+Keep each social handle visible. Use the full-width Row for social links and
+articles. Both the highlight and the link extend to the viewport edges.
+The email link opens a mail app. Use the code block's `CopyButton` for email
+and share its feedback with the C shortcut. Keep the two CV downloads separate
+and use the same download control as Experience.
+
+Align the first stroke of the signature with the copyright and the left page
+margin. Group the location and weather opposite the copyright. Put them below
+it when the footer has less than 30rem of space.
+
+Check alignment with All skills open and a title that wraps. Inline links can
+have wider hit areas, but their text or logo must sit flush at a line break.
+Keep the first and last stickers on the outer edges of each row.
+
 The Inter fallback uses Arial with metric overrides to reduce font-swap movement.
 A font change requires new measurements across the supported platforms.
 
-### Work canvas
+### Selected work
 
-The work canvas uses contours from a seeded synthetic height field.
-It is decorative terrain, not a map of the Canary Islands.
-`src/lib/terrain.ts` generates the SVG paths at build time.
-The browser receives the paths without the generator.
+A single 16:9 film sits above four loose prints. Each print shows a 4:3 detail
+from its film without the title. Keep the white mats in both themes. The
+selected print sits in front. Keep the film and prints centered across the page.
+Place the project number in the margin. Align the name, description and “View
+project” link with the text below. Make the whole caption one link. Reserve
+space for the longest caption so the next section stays still. Put navigation
+on the right and playback on the film.
 
-Stacks is the work presentation. Project records contain content and destinations;
-`canvas-layout.ts` owns the print positions. Additional projects form groups of four.
-Select a print to update its description and project link. Keep browsing on the canvas.
-Keep controls in one compact caption with a linked title, summary, project count,
-and bare previous, next, spread, and reset icons. Cross-blur changed text with the
-same 2px blur as the copy and theme buttons. Keep the first caption visible.
+Use Tabler for controls in Astro and React. Keep the two navigation targets
+44 pixels square. Use spacing to group metadata. Reserve the envelope for
+email links and the GitHub mark for links to source code.
 
-Horizontal touch swipes browse projects; vertical gestures scroll the page.
-Trackpad pinch zooms around the pointer. Touch pinch retains browser page zoom.
-Mouse dragging pans the canvas. Left and right arrow keys browse projects;
-S spreads or gathers prints, and Home resets the view. Keep button alternatives.
-Restore selection and camera position when visitors return from a project page.
+The contours come from a seeded height field in `src/lib/terrain.ts`. They
+fade into the page at both edges. Astro generates the paths at build time.
+Move the field slightly when the selection changes. Keep the film, prints
+and captions visible during page entry.
 
-Keep the contours subordinate to the project captures. Use theme tokens and
-non-scaling strokes. The contour canvas supersedes the original halftone field.
+Select a print, use the arrows or swipe across the film to change projects.
+Keep vertical scrolling and pinch zoom available. Press the film to toggle playback. Keep the chosen project when visitors return.
+Keyboard selection is immediate. With reduced motion, show the poster until
+the visitor presses play.
 
 ### Project covers
 
-A cover is a capture of the real product or a shader that draws the project's
-own subject. Use no other artwork. Capture a populated interface, not an empty
-one. Reserve a drawn cover for a project with no interface to capture.
-
-Drawn covers are WGSL fragment shaders in `src/shaders`, rendered with vgpu.
-Each one ships a poster rendered from the same shader at a chosen moment.
-The poster is the cover: it is in the markup, it stays opaque under the canvas,
-and it is what a browser without WebGPU, a visitor with reduced motion, and the
-cursor preview all use. WebGPU adds motion over a finished picture.
-
-Draw the project's own subject, and let its state drive the motion. A shader
-that animates on a timer is decoration. Floor stroke radii against the device
-pixel size: a print composed at 1200px wide is shown at about 250.
-
-`docs/work-gallery.md` covers the records, the validation gate, and the poster
-script. Astro's build does not validate WGSL; `bun run shaders:check` does.
+Use a recording of the project or original motion graphics based on its
+subject. Render the film and both stills offline. The project page frames the same film in a white mat. It uses
+the first frame as a poster. See [the gallery guide](../../docs/work-gallery.md) for the
+source material, rendering commands and verification steps.
 
 ## 3. Motion and interaction
 
@@ -164,6 +413,46 @@ Inspect intermediate frames in both directions. Correct endpoints do not prove
 that a morph is correct. Keep resting elements free of unnecessary transforms,
 filters, and layer promotion.
 
+### Sound
+
+The speaker in the header and the project controls share one setting. Sound
+starts off. Keep the visual response complete when the reader mutes the site.
+
+Call `play` from `~/lib/sound` when an action changes state. For example, use
+`play('confirm')` after a successful copy. Keep hover, scrolling, page loads
+and automatic changes silent. A running demo can follow its own steps.
+Use `tick` for discrete values during a drag and `home` when a control resets.
+
+Define sounds in `src/lib/sound/cues.ts`. Each sound renders once on demand.
+The player fades the full recording when interrupted. Test a rapid reversal,
+mute during the printer feed, and switch tabs while a sound starts.
+
+### Control review
+
+Use the [Craft](https://craft.gustavofior.com/) and Emil design engineering
+guidance for each new or changed control. Check every state in both themes.
+
+- Inspect the rendered icon and label together at 1× and 2×. Blur the icon
+  to locate its visual center. Adjust its size, stroke, gap and padding for
+  the actual shape. Allow less padding on the icon side.
+- Keep targets at least 44 pixels across where space permits. Test taps around
+  each target on a narrow phone. Give dense diagrams a separate row of controls.
+- Keep labels and adjacent controls steady when values or actions change.
+  Use tabular digits for counters. Match nested radii to their inset.
+- Give pointer presses 100–150 ms of feedback. Reduce the scale change on large
+  surfaces. Keep frequent hover feedback immediate. Delay the first tooltip
+  and show adjacent labels immediately.
+- Check focus, disabled controls, keyboard activation and reduced motion.
+  Interrupt each transition with a second action. Check the result and focus.
+- Check image edges against both surfaces. Use a subtle inset outline where
+  the edge disappears. Keep the document background in sync with the theme.
+
+### Experience
+
+Keep dates and headings on the same baseline. The ruler tracks the pointer while the text stays still. The university track branches off to show that study and independent work overlap. Collapse the branch first on narrow screens, then stack dates above headings.
+
+Use “Now” for independent work. The start predates university, but the year is unknown. Keep the full work history in the CV and the skills list under Stack.
+
 ### Cursor
 
 `src/components/react/Cursor.tsx` replaces the native cursor on supported fine
@@ -180,7 +469,7 @@ pointers with motion enabled. Without that enhancement, the native cursor remain
 - Let preview contents arrive after the container has enough space.
 
 The arrow uses the translucent cursor token with a darker core in both themes.
-A preview centers on the pointer. A status label sits clear of the status dot.
+Keep the preview clear of the active link. Place it above the pointer, or below when space is tight. A status label sits clear of the status dot.
 Interaction hints use `data-cursor="hint"`. Keep the arrow distinct and fixed at the
 pointer. Grow the neutral glass label from its lower-right edge. Do not use the
 status dot's green appearance for an interaction hint. Avoid outer shadows inside
@@ -267,7 +556,13 @@ before adding caches or changing animation architecture.
 
 `IconSwap.astro` owns the CSS transition. `CopyButton.astro` owns clipboard
 behavior and per-button reset timers. Success feedback requires a successful copy.
-`ThemeToggle.astro` owns its glyph state, independently of the theme store.
+`ThemeGlyph.astro` and the accessible button name follow the root theme class.
+Only a pointer press animates the theme. The root paints the canvas, and the
+body stays transparent. The canvas and glyph share `--theme-duration`. The
+text switches once as the canvas passes through its middle tones. Use
+`var(--hover-color-duration, 140ms)` for hover colors so they switch with the
+text. Keep the film, prints and pointer live. Only Astro navigation gives
+the film a transition name.
 
 The blocking head script resolves the initial theme. The persistent store owns
 later changes and cross-tab synchronization. Astro swaps require theme restoration.
@@ -356,12 +651,10 @@ This list records known gaps from the review at `dda59d7`. It is not permission
 to retain them in new work.
 
 - Four personal photographs remain missing. They block deployment.
-- The sticker row shows 10 of 24 skills. The expanded composition remains unresolved.
-- Page entry starts at zero opacity. It conflicts with the visible-content rule in section 3.
-- The light muted text and dark experience dates fail contrast checks. Heading order also needs correction.
+- Outside the homepage, page entry starts at zero opacity. It conflicts with the visible-content rule in section 3.
+- Check muted text contrast in light mode outside Experience. Heading order also needs correction.
 - The custom cursor suppresses native grab and text shapes and OS pointer preferences.
-- Cursor and presence eligibility do not react to preference changes after mount.
-- The status label needs access beyond the decorative pointer path.
+- Presence eligibility does not react to preference changes after mount.
 - Sticker placement needs an accessible alternative to pointer dragging.
 
 The original PR stack records the decisions in order:

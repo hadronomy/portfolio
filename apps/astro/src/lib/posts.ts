@@ -18,9 +18,10 @@ export async function getPosts(): Promise<Post[]> {
   );
 }
 
-/** Shown as whole minutes; 200 wpm is the usual reading-speed assumption. */
+export const wordsPerMinute = 200;
+
 export function readingMinutes(body: string | undefined): number {
-  return Math.max(1, Math.round(wordCount(body) / 200));
+  return Math.max(1, Math.round(wordCount(body) / wordsPerMinute));
 }
 
 export function wordCount(body: string | undefined): number {
@@ -28,16 +29,9 @@ export function wordCount(body: string | undefined): number {
   return text ? text.split(/\s+/).length : 0;
 }
 
-/** The list format used for writing rows: 11/01/25. */
-export const shortDate = new Intl.DateTimeFormat('en-GB', {
-  day: '2-digit',
-  month: '2-digit',
-  year: '2-digit',
-});
-
-/** The article format used above a post title: JAN 1, 2025. */
-export const longDate = new Intl.DateTimeFormat('en-US', {
+export const postDate = new Intl.DateTimeFormat('en-GB', {
   day: 'numeric',
   month: 'short',
   year: 'numeric',
+  timeZone: 'UTC',
 });

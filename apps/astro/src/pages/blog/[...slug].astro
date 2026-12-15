@@ -1,4 +1,14 @@
 ---
+import type { AstroComponentFactory } from 'astro/runtime/server/index.js';
+import Ink from '~/components/mdx/Ink.astro';
+import InlineCode from '~/components/mdx/InlineCode.astro';
+import Quote from '~/components/mdx/Quote.astro';
+import Scribble from '~/components/mdx/Scribble.astro';
+import Note from '~/components/mdx/Note.astro';
+import ArticleLink from '~/components/mdx/ArticleLink.astro';
+import Equation from '~/components/mdx/Equation.astro';
+import Swatch from '~/components/mdx/Swatch.astro';
+import Table from '~/components/mdx/Table.astro';
 import Pre from '~/components/mdx/Pre.astro';
 import BlogPost from '~/layouts/BlogPost.astro';
 import { getPosts } from '~/lib/posts';
@@ -13,11 +23,31 @@ export async function getStaticPaths() {
 }
 
 const { post } = Astro.props;
-const { Content } = await render(post);
+const { Content, headings } = await render(post);
+
+// A matching illustration replaces the static cover inside the article.
+const illustrations = import.meta.glob<{ default: AstroComponentFactory }>(
+  '/src/components/illustrations/*.astro'
+);
+const Illustration = (await illustrations[`/src/components/illustrations/${post.id}.astro`]?.())
+  ?.default;
 ---
 
-{/* Only the code block needs behaviour of its own; every other element in the
-    document is styled from `src/styles/article.css`. */}
-<BlogPost {post}>
-  <Content components={{ pre: Pre }} />
+<BlogPost {post} {headings} illustration={Illustration}>
+  <Content
+    components={{
+      Link: ArticleLink,
+      Equation,
+      Swatch,
+      Table,
+      Ink,
+      InlineCode,
+      Note,
+      Quote,
+      Scribble,
+      pre: Pre,
+      table: Table,
+      a: ArticleLink,
+    }}
+  />
 </BlogPost>

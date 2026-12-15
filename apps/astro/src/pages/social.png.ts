@@ -49,7 +49,7 @@ export async function GET() {
         },
         {
           type: 'text',
-          text: 'Web development · Product interfaces · AI systems',
+          text: 'Web development, product interfaces and AI systems',
           style: { fontSize: 26, color: '#595959' },
         },
       ],

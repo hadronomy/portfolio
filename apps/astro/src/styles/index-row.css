@@ -1,0 +1,27 @@
+/* The parent container measures the column inside the page gutters. */
+.index-row {
+  --keyline: 8.75rem;
+  display: grid;
+  grid-template-columns: var(--keyline) minmax(0, 1fr);
+  align-items: start;
+  overflow-wrap: anywhere;
+}
+
+@container (width < 32rem) {
+  .index-row {
+    --keyline: 5.75rem;
+  }
+}
+
+@container (width < 21rem) {
+  .index-row {
+    --keyline: 4.75rem;
+  }
+}
+
+@container (width < 17rem) {
+  .index-row {
+    --keyline: 0px;
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

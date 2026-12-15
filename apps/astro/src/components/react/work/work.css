@@ -1,108 +1,475 @@
-:root {
-  --work-fast: 150ms;
-  --work-settle: 250ms;
-  --work-close: 200ms;
-  --work-ease: cubic-bezier(0.22, 1, 0.36, 1);
+.work-gallery,
+.project-story {
+  --settle: cubic-bezier(0.23, 1, 0.32, 1);
 }
-
-.work-gallery {
-  --work-ink: hsl(var(--foreground));
-  --work-muted: color-mix(in srgb, var(--work-ink) 64%, hsl(var(--background)));
-  --work-surface: hsl(var(--surface));
-  --work-edge: hsl(var(--border));
-  font-family: var(--font-sans);
-  color: var(--work-ink);
-  padding-bottom: 24px;
-}
-
 #work {
-  scroll-margin-top: 70px;
   animation: none;
+  scroll-margin-top: 70px;
 }
-.work-measure {
-  width: min(100%, var(--content-width));
-  margin-inline: auto;
-  padding-inline: 16px;
+.work-gallery,
+.project-film {
+  --ink: hsl(var(--foreground));
+  --quiet: color-mix(in srgb, var(--ink) 65%, hsl(var(--background)));
+  min-inline-size: 0;
+  color: var(--ink);
 }
-.work-caption {
-  color: var(--work-muted);
-  font-size: 12px;
-  line-height: 1.6;
+.work-gallery {
+  --reel-width: min(100% - 44px, 79% + 28px, 704px);
 }
 .work-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
+  line-height: 1.5rem;
+  color: color-mix(in srgb, var(--ink) 70%, hsl(var(--background)));
 }
-.work-heading h2 {
-  color: var(--work-muted);
-}
-.work-gallery :is(button, a):focus-visible {
-  outline: 2px solid var(--work-ink);
-  outline-offset: 5px;
-}
-.work-gallery button {
+.work-gallery button,
+.project-film button {
   cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
 }
-.work-gallery button:disabled {
-  cursor: default;
-  opacity: 0.3;
+.work-gallery button:focus-visible,
+.work-info a:focus-visible .work-link {
+  outline: 2px solid var(--ink);
+  outline-offset: 6px;
 }
-.project-cover {
+.work-info a:focus-visible {
+  outline: none;
+}
+.work-stage {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  padding-block: clamp(42px, 5.3vw, 74px) clamp(38px, 4vw, 60px);
+}
+.work-ground {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: -1;
+  mask-image: linear-gradient(transparent, black 22%, black 78%, transparent);
+}
+.work-ground > div {
+  position: absolute;
+  inset: -100px;
+  opacity: 0.65;
+  transition: transform 290ms var(--settle);
+}
+.work-terrain {
   display: block;
   width: 100%;
   height: 100%;
-  object-fit: cover;
 }
-/*
-  A drawn cover stacks the live canvas on its own poster. The poster stays
-  opaque underneath: the canvas is an enhancement over a finished picture, so
-  there is no state in which the print is empty.
-*/
-.shader-cover {
+.work-terrain path {
+  fill: none;
+  stroke: hsl(var(--muted-foreground) / 0.2);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+.work-terrain path[data-index='true'] {
+  stroke: hsl(var(--muted-foreground) / 0.38);
+}
+.work-reel {
+  --tilt: -1.1deg;
+  width: var(--reel-width);
+  margin-inline: auto;
+}
+.work-reel[data-project='1'] {
+  --tilt: 0.8deg;
+}
+.work-reel[data-project='2'] {
+  --tilt: -0.65deg;
+}
+.work-reel[data-project='3'] {
+  --tilt: 1.15deg;
+}
+.work-screen {
+  --film-radius: 10px;
   display: block;
   position: relative;
   width: 100%;
+  aspect-ratio: 16/9;
+  border-radius: var(--film-radius);
+  overflow: hidden;
+  isolation: isolate;
+  touch-action: pan-y pinch-zoom;
+  user-select: none;
+  background: #101010;
+  box-shadow:
+    0 1px 2px #0001,
+    0 16px 25px -13px #0004;
+  transform: rotate(var(--tilt, 0deg));
+  transition:
+    transform 280ms var(--settle),
+    translate 230ms var(--settle),
+    scale 120ms var(--settle);
+}
+.work-screen[data-dragging] {
+  transition: none;
+}
+.work-screen::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 21;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px hsl(var(--foreground) / 0.1);
+  pointer-events: none;
+}
+.work-frame video {
+  position: absolute;
+  inset: 0;
+  object-fit: cover;
+  width: 100%;
   height: 100%;
 }
-.shader-cover-canvas {
+.work-frame .work-image {
+  transition: opacity 130ms var(--settle);
+}
+.work-frame .work-image[data-pending='true'] {
+  transition-duration: 210ms;
+}
+.work-frame video[data-ready] + .work-image {
+  opacity: 0;
+}
+.work-frame {
   position: absolute;
   inset: 0;
   display: block;
   width: 100%;
   height: 100%;
-  /* The print owns hover, tilt, and drag. A live cover must not change that. */
   pointer-events: none;
-  opacity: 0;
-  transition: opacity 320ms var(--work-ease);
+  /* Older frames step down in paint order if another print interrupts the wipe. */
+  clip-path: inset(
+    100% calc(90% - var(--origin)) 0 calc(var(--origin) - 10%) round var(--film-radius)
+  );
+  z-index: 0;
+  transition:
+    clip-path 0s 260ms,
+    z-index 260ms steps(20, jump-start);
 }
-.shader-cover-canvas[data-live='true'] {
-  opacity: 1;
+.work-frame:nth-child(1) {
+  --origin: 23%;
 }
-.work-project-link {
-  display: inline-flex;
+.work-frame:nth-child(2) {
+  --origin: 41%;
+}
+.work-frame:nth-child(3) {
+  --origin: 59%;
+}
+.work-frame:nth-child(4) {
+  --origin: 77%;
+}
+.work-frame[data-selected='true'] {
+  clip-path: inset(0 round var(--film-radius));
+  z-index: 20;
+  transition: clip-path 260ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+.work-stills {
+  display: flex;
+  justify-content: center;
   align-items: center;
-  gap: 14px;
-  min-height: 44px;
-  width: fit-content;
-  font-size: 13px;
-  font-weight: 500;
+  position: relative;
+  width: clamp(76%, 61% + 110px, 90%);
+  margin: -3.2% auto 0;
+  pointer-events: none;
 }
-.work-project-link svg {
-  transition: transform var(--work-settle) var(--work-ease);
+.work-stills button {
+  --mat: clamp(3px, 0.5vw, 6px);
+  position: relative;
+  width: 26%;
+  flex-shrink: 0;
+  pointer-events: auto;
+  padding: var(--mat);
+  background: white;
+  border-radius: calc(3px + var(--mat));
+  box-shadow:
+    0 1px 2px #0002,
+    0 9px 14px -7px #0005;
+  transform: translateY(var(--y)) rotate(var(--angle));
+  transition:
+    transform 220ms var(--settle),
+    scale 120ms var(--settle);
+}
+.dark .work-stills button {
+  box-shadow:
+    0 1px 2px #0004,
+    0 10px 18px -7px #0009;
+}
+.work-stills button + button {
+  margin-left: -2.5%;
+}
+.work-stills button:nth-child(4n + 1) {
+  --angle: -9deg;
+  --y: 5%;
+}
+.work-stills button:nth-child(4n + 2) {
+  --angle: 4deg;
+  --y: 14%;
+}
+.work-stills button:nth-child(4n + 3) {
+  --angle: -4deg;
+  --y: 3%;
+}
+.work-stills button:nth-child(4n) {
+  --angle: 9deg;
+  --y: 9%;
+}
+.work-stills button[aria-pressed='true'] {
+  z-index: 2;
+  transform: translateY(-13%) rotate(-2deg) scale(1.09);
+  transition:
+    transform 280ms cubic-bezier(0.21, 1.22, 0.34, 1),
+    scale 120ms var(--settle);
+}
+.work-stills button:focus-visible {
+  z-index: 3;
+}
+.work-stills .work-image {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 3px;
+  outline: 1px solid #0001;
+  outline-offset: -1px;
+}
+.work-info {
+  --offset: 8px;
+  --title-height: 1.875rem;
+  position: relative;
+  margin-top: 4px;
+}
+.work-info[data-direction='-1'] {
+  --offset: -8px;
+}
+.work-info a {
+  display: block;
+  letter-spacing: -0.012em;
+}
+.work-captions {
+  display: grid;
+}
+.work-captions > div {
+  grid-area: 1 / 1;
+  transition:
+    transform 230ms var(--settle),
+    opacity 150ms ease;
+}
+.work-captions > div[aria-hidden='true'] {
+  opacity: 0;
+  transform: translateX(var(--offset));
+  pointer-events: none;
+  user-select: none;
+  transition-duration: 160ms, 90ms;
+}
+.work-captions h3 {
+  padding-inline-end: 88px;
+  font-size: 1.375rem;
+  line-height: var(--title-height);
+  font-weight: 550;
+  letter-spacing: -0.036em;
+}
+.work-captions p {
+  max-width: 21em;
+  margin-top: 8px;
+  color: var(--quiet);
+  font-size: 1rem;
+  line-height: 1.5;
+  text-wrap: balance;
+}
+.work-link {
+  display: inline-block;
+  margin-top: 12px;
+  font-size: 14px;
+  line-height: 22px;
+  font-weight: 480;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-color: hsl(var(--foreground) / 0.35);
+  transition: scale 120ms var(--settle);
+  transform-origin: left center;
+}
+.work-count {
+  color: var(--quiet);
+  font: 0.8125rem/var(--title-height) var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.work-controls {
+  position: absolute;
+  display: flex;
+  top: calc(var(--title-height) / 2);
+  translate: 0 -50%;
+  right: -14px;
+  color: var(--quiet);
+}
+.work-controls button {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 9px;
+  transition: scale 120ms var(--settle);
+}
+.work-controls button:focus-visible {
+  outline-offset: -3px;
+}
+.work-controls svg {
+  transition: transform 140ms var(--settle);
+}
+@media (max-width: 760px) {
+  .work-screen {
+    --film-radius: 8px;
+  }
+}
+@container (width < 32rem) {
+  .work-captions h3 {
+    font-size: 1.1875rem;
+  }
+  .work-captions p {
+    font-size: 0.9375rem;
+  }
+}
+@container (width < 17rem) {
+  .work-info {
+    row-gap: 12px;
+  }
+  .work-captions h3 {
+    padding-inline-end: 0;
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  .work-gallery button:hover {
+    color: var(--ink);
+  }
+  .work-info a:hover .work-link {
+    text-decoration-color: currentColor;
+  }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .work-controls button:first-of-type:hover svg {
+    transform: translateX(-3px);
+  }
+  .work-controls button:last-of-type:hover svg {
+    transform: translateX(3px);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .work-screen:active:not(:focus-visible, [data-dragging]) {
+    scale: 0.995;
+  }
+  .work-info a:active:not(:focus-visible) .work-link,
+  .work-gallery button:not(.work-screen):active:not(:focus-visible) {
+    scale: 0.97;
+  }
+}
+.work-gallery[data-keyboard='true'] .work-image::before,
+.work-gallery[data-keyboard='true']
+  :is(
+    .work-ground > div,
+    .work-frame,
+    .work-image,
+    .work-image img,
+    .work-stills button,
+    .work-captions > div
+  ) {
+  transition: none;
+}
+.work-gallery[data-keyboard='true'] .work-screen:not([data-dragging]) {
+  transition-property: translate, scale;
+}
+@media (prefers-reduced-motion: reduce) {
+  .work-gallery *,
+  .project-film * {
+    transition: none !important;
+  }
+  .work-screen {
+    translate: none !important;
+  }
+  .work-gallery svg,
+  .work-ground > div {
+    transform: none !important;
+  }
 }
 
-@media (hover: hover) and (pointer: fine) {
-  .work-project-link:hover svg { transform: translate(2px, -2px); }
+.film-indicator svg {
+  grid-area: 1 / 1;
 }
-.work-arrow { transition: transform var(--work-settle) var(--work-ease); }
-.work-gallery [data-keyboard='true'] *,
-.work-gallery :focus-visible svg { transition: none !important; }
-@media (prefers-reduced-motion: reduce) {
-  .work-gallery *, .work-gallery *::before {
-    animation: none !important;
-    transition: none !important;
-    scroll-behavior: auto !important;
+.film-indicator svg:first-child {
+  translate: 0.5px;
+}
+.film-indicator[data-playing='true'] svg:first-child,
+.film-indicator[data-playing='false'] svg:last-child {
+  opacity: 0;
+  scale: 0.65;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .work-screen:not(:focus-visible) .film-indicator svg {
+    transition:
+      opacity 120ms ease,
+      scale 180ms var(--settle);
+  }
+}
+
+.project-film {
+  --mat: clamp(5px, 1vw, 9px);
+  position: relative;
+  width: min(calc(100% - 54px), 684px);
+  margin: 48px auto 62px;
+  padding: var(--mat);
+  background: white;
+  border-radius: calc(var(--mat) + 4px);
+  transform: rotate(-1.65deg);
+  box-shadow:
+    0 1px 3px #0002,
+    0 12px 22px -10px #0005;
+}
+.project-film .work-screen {
+  --film-radius: 4px;
+  box-shadow: none;
+  touch-action: manipulation;
+  cursor: pointer;
+}
+.film-indicator {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  pointer-events: none;
+  z-index: 21;
+  top: 16px;
+  right: 16px;
+  color: white;
+  filter: drop-shadow(0 1px 2px #0009) drop-shadow(0 0 5px #0008);
+}
+.work-screen[data-film='vrpt-swts'] .film-indicator {
+  color: #121212;
+  filter: drop-shadow(0 1px 3px #fff);
+}
+.work-screen:focus-visible {
+  outline: 2px solid hsl(var(--foreground));
+  outline-offset: 12px;
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .film-indicator {
+    transition: opacity 180ms var(--settle);
+  }
+  .work-screen:not(:hover, :focus-visible) .film-indicator[data-playing='true'] {
+    opacity: 0.72;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* Only navigation lifts the film out of the stack of prints. */
+  html[data-astro-transition] .work-screen {
+    view-transition-name: work-film;
+  }
+  html:has(.project-next:focus) .work-screen,
+  html:has(:focus-visible) .work-screen {
+    view-transition-name: none;
+  }
+  ::view-transition-group(work-film) {
+    animation-duration: 280ms;
+    animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  ::view-transition-image-pair(work-film) {
+    border-radius: 10px;
+    overflow: clip;
   }
 }

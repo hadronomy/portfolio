@@ -1,0 +1,15 @@
+---
+import type { HTMLAttributes } from 'astro/types';
+
+interface Props extends HTMLAttributes<'table'> {
+  caption?: string;
+}
+const { caption, ...attributes } = Astro.props;
+---
+
+<div class="table-scroll">
+  <table {...attributes}>
+    {caption && <caption>{caption}</caption>}
+    <slot />
+  </table>
+</div>

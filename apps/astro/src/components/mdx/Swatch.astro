@@ -1,0 +1,39 @@
+---
+import { z } from 'astro/zod';
+
+const schema = z.union([
+  z.strictObject({ tone: z.number().min(0).max(100) }),
+  z.strictObject({ color: z.string().regex(/^#(?:[\da-f]{3}|[\da-f]{6})$/i) }),
+]);
+type Props = z.infer<typeof schema>;
+
+const props = schema.parse(Astro.props);
+const color = 'tone' in props ? `hsl(0 0% ${props.tone}%)` : props.color;
+const label = 'tone' in props ? `${props.tone}%` : props.color;
+---
+
+<span class="swatch" style={{ '--swatch': color }}>
+  <span aria-hidden="true"></span>
+  <span><slot>{label}</slot></span>
+</span>
+
+<style>
+  .swatch {
+    display: inline-flex;
+    vertical-align: baseline;
+    align-items: center;
+    gap: 0.5em;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .swatch > :first-child {
+    width: 1.125em;
+    height: 1.125em;
+    border-radius: 0.275em;
+    background-color: var(--swatch);
+    box-shadow:
+      inset 0 0 0 1px hsl(var(--foreground) / 0.17),
+      0 1px 2px #0001;
+    print-color-adjust: exact;
+  }
+</style>

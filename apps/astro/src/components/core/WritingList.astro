@@ -1,38 +1,172 @@
 ---
-import { Icon } from 'astro-icon/components';
+import { IconBook } from '@tabler/icons-react';
+import { getImage } from 'astro:assets';
+import BookCover from '~/components/core/BookCover.astro';
 import Row from '~/components/core/Row.astro';
-import { type Post, readingMinutes, shortDate } from '~/lib/posts';
+import { type Post, readingMinutes, postDate } from '~/lib/posts';
+import '~/styles/draft-note.css';
+import '~/styles/index-row.css';
 
 interface Props {
   posts: Post[];
+  archive?: boolean;
 }
 
-const { posts } = Astro.props;
+const { posts, archive = false } = Astro.props;
 ---
 
-{
-  /*
-  Full width rather than inside a Section, because Row bleeds its hover fill to
-  the viewport edges while keeping the text on the 640px column.
-*/
-}
-<ul class="flex w-full flex-col">
+<ul class="w-full">
   {
-    posts.map((post) => (
-      <li>
-        <Row href={`/blog/${post.id}/`}>
-          <span class="type-overline w-20 shrink-0 text-muted-foreground opacity-70 tablet:w-32">
-            {shortDate.format(post.data.pubDate)}
-          </span>
-
-          <span class="type-body flex-1 text-foreground">{post.data.title}</span>
-
-          <span class="type-overline flex shrink-0 items-center gap-1.5 text-muted-foreground">
-            <Icon name="tabler:clock" class="size-3.5" />
-            {readingMinutes(post.body)} m
-          </span>
-        </Row>
-      </li>
-    ))
+    posts.map(async (post) => {
+      const { pubDate, title, description, heroImage, state } = post.data;
+      const { src } = await getImage({ src: heroImage, width: 420, format: 'webp' });
+      const minutes = readingMinutes(post.body);
+      const date = <time datetime={pubDate.toISOString()}>{postDate.format(pubDate)}</time>;
+      return (
+        <li>
+          <Row href={`/blog/${post.id}/`} preview={archive ? undefined : src}>
+            {archive ? (
+              <span class="index-row folio">
+                <BookCover {title} {src} year={pubDate.getUTCFullYear()} />
+                <span class="entry">
+                  <span class="headline">
+                    <strong>{title}</strong>
+                    {state === 'draft' && <span class="draft-note">Draft</span>}
+                  </span>
+                  <span class="summary">{description}</span>
+                  <span class="details">
+                    {date}
+                    <time class="reading-time" datetime={`PT${minutes}M`}>
+                      <IconBook size={16} stroke={1.8} aria-hidden="true" />
+                      <span>{minutes} min read</span>
+                    </time>
+                  </span>
+                </span>
+              </span>
+            ) : (
+              <span class="index-row compact">
+                {date}
+                <span class="flex flex-wrap justify-between gap-x-3">
+                  <span class="type-body text-foreground">{title}</span>
+                  <span class="duration">{minutes} min</span>
+                </span>
+              </span>
+            )}
+          </Row>
+        </li>
+      );
+    })
   }
 </ul>
+<style>
+  .index-row {
+    width: 100%;
+    align-items: center;
+  }
+  .details,
+  .compact time,
+  .duration {
+    font-size: 0.8125rem;
+    color: light-dark(#666, #a1a1a1);
+    line-height: 1.5rem;
+    font-variant-numeric: tabular-nums;
+  }
+  .compact time {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+  }
+  .folio {
+    padding-block: 1.25rem;
+  }
+  .entry {
+    display: grid;
+    min-width: 0;
+    gap: 0.4rem;
+  }
+  .headline {
+    font-size: 1.3125rem;
+    line-height: 1.25;
+    text-wrap: balance;
+  }
+  strong {
+    font-weight: 555;
+    letter-spacing: -0.03em;
+  }
+  .draft-note {
+    display: inline-block;
+    margin-inline-start: 0.5em;
+    transform: translateY(-1px) rotate(-4deg);
+  }
+  .summary {
+    color: light-dark(#4e4e4e, #bababa);
+    font-size: 0.9375rem;
+    line-height: 1.55;
+    text-wrap: pretty;
+  }
+  .details {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 1rem;
+    margin-top: 0.25rem;
+  }
+  .reading-time {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3125rem;
+  }
+  .reading-time :global(svg) {
+    flex: none;
+    width: 1.23em;
+    height: 1.23em;
+    transform-origin: 50% 80%;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    li:hover .reading-time :global(svg) {
+      color: var(--ink-sky);
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .reading-time :global(svg) {
+      transition: transform 210ms cubic-bezier(0.23, 1, 0.32, 1);
+    }
+    @media (hover: hover) and (pointer: fine) {
+      li:hover .reading-time :global(svg) {
+        transform: rotate(-9deg);
+      }
+    }
+  }
+  @container (width < 32rem) {
+    .folio {
+      align-items: start;
+      padding-block: 0.625rem;
+    }
+    .headline,
+    .draft-note {
+      font-size: 1.125rem;
+    }
+    .summary {
+      font-size: 0.875rem;
+    }
+    .details {
+      font-size: 0.75rem;
+      column-gap: 0.75rem;
+    }
+    .compact time {
+      font: 0.75rem/1.5rem var(--font-sans);
+    }
+  }
+  @container (width < 21rem) {
+    .compact {
+      grid-template-columns: 1fr;
+    }
+    .details {
+      column-gap: 0.6rem;
+    }
+  }
+  @container (width < 17rem) {
+    .folio {
+      row-gap: 1rem;
+    }
+  }
+</style>

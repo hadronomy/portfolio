@@ -46,11 +46,16 @@ const imageURL = new URL(image.src, Astro.site);
 <!-- Resolve the theme before first paint; anything later flashes the wrong one. -->
 <script is:inline>
   (() => {
-    const stored = localStorage.getItem('theme');
+    let stored;
+    try {
+      stored = localStorage.getItem('theme');
+    } catch {
+      /* Storage is disabled. */
+    }
     const dark =
-      stored === 'dark' || (!stored && window.matchMedia('(prefers-color-scheme: dark)').matches);
+      stored === 'dark' ||
+      (stored !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches);
     document.documentElement.classList.toggle('dark', dark);
-    document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
   })();
 </script>
 

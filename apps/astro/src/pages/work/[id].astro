@@ -1,9 +1,12 @@
 ---
-import Section from '~/components/core/Section.astro';
+import { Icon } from 'astro-icon/components';
+import ProjectFilm from '~/components/react/work/ProjectFilm';
+import ProjectExample from '~/components/core/ProjectExample.astro';
 import Layout from '~/layouts/Layout.astro';
 import { profile } from '~/lib/profile';
 import { projectDetails } from '~/lib/project-details';
 import { breadcrumbData, pageUrl, person } from '~/lib/seo';
+import { prepareImage, prepareFilm } from '~/lib/work-images.server';
 import { workProjects } from '~/lib/work-projects';
 
 export function getStaticPaths() {
@@ -11,6 +14,11 @@ export function getStaticPaths() {
 }
 
 const { project } = Astro.props;
+const next =
+  workProjects[
+    (workProjects.findIndex((item) => item.id === project.id) + 1) % workProjects.length
+  ];
+const [film, nextPrint] = await Promise.all([prepareFilm(project), prepareImage(next.cover.still)]);
 const details = projectDetails[project.id];
 const url = pageUrl(project.href);
 const title = `${project.title} — ${details.subtitle} | ${profile.name}`;
@@ -45,45 +53,231 @@ const title = `${project.title} — ${details.subtitle} | ${profile.name}`;
     },
   ]}
 >
-  <article class="flex flex-col gap-10">
-    <Section gap={16}>
-      <nav aria-label="Breadcrumb" class="type-body-sm text-muted-foreground">
-        <a href="/" class="hover:text-foreground">Home</a> / {project.title}
+  <article class="project-story">
+    <header class="project-intro">
+      <h1 class="type-h1">{project.title}</h1>
+      <p class="type-h3">{details.lead}</p>
+      <div class="project-meta type-body-sm">
+        <span>{project.category}, {project.year}</span>
+        <a
+          class="source"
+          href={project.sourceUrl}
+          aria-label={`View ${project.title} source on GitHub`}
+        >
+          <Icon name="tabler:brand-github" width="17" height="17" aria-hidden="true" />
+          View source
+        </a>
+      </div>
+    </header>
+    <ProjectFilm project={film} client:load />
+    <div class="project-column">
+      {
+        details.sections.map((section, index) => (
+          <section>
+            <h2 class="type-h3">{section.title}</h2>
+            <p class="type-body">{section.text}</p>
+            {index === 0 && <ProjectExample id={project.id} />}
+          </section>
+        ))
+      }
+      <a class="project-contact type-body" href={`mailto:${profile.email}`}>
+        <Icon name="tabler:mail" width="19" height="19" aria-hidden="true" />
+        Contact {profile.name}
+      </a>
+      <nav aria-label="More projects">
+        <a href={next.href} class="project-next">
+          <span class="next-print">
+            <img
+              src={nextPrint.src}
+              srcset={nextPrint.srcSet}
+              sizes="clamp(64px, 16vw - 8px, 92px)"
+              style={{ backgroundImage: `url(${nextPrint.preview})` }}
+              alt=""
+              width={nextPrint.width}
+              height={nextPrint.height}
+              loading="lazy"
+              decoding="async"
+            />
+          </span>
+          <span>
+            <span class="type-body-sm">Next project</span>
+            <strong class="type-h3">{next.title}</strong>
+          </span>
+          <Icon name="tabler:arrow-right" width="24" height="24" aria-hidden="true" />
+        </a>
       </nav>
-      <h1 class="type-h1 text-foreground">{project.title}</h1>
-      <p class="type-h3 text-foreground">{details.subtitle}</p>
-      <p class="type-body text-muted-foreground">{project.summary}</p>
-      <p class="type-body-sm text-muted-foreground">
-        {project.category} · {project.year} · <a href="/" rel="author">{profile.name}</a>
-      </p>
-      <img
-        src={project.cover.src}
-        alt={project.cover.alt}
-        width={project.cover.width}
-        height={project.cover.height}
-        loading="eager"
-        fetchpriority="high"
-        class="mt-2 h-auto w-full rounded-[6px]"
-      />
-    </Section>
-    {
-      details.sections.map((section) => (
-        <Section gap={16}>
-          <h2 class="type-h3 text-foreground">{section.title}</h2>
-          <p class="type-body text-muted-foreground">{section.text}</p>
-        </Section>
-      ))
-    }
-    <Section gap={16}>
-      <a href={project.sourceUrl} class="type-body text-foreground underline underline-offset-4"
-        >{details.sourceLabel} ↗</a
-      >
-      <p class="type-body text-muted-foreground">
-        For web development or product engineering, <a
-          href={`mailto:${profile.email}`}
-          class="text-foreground underline underline-offset-4">contact {profile.name}</a
-        >.
-      </p>
-    </Section>
+    </div>
   </article>
 </Layout>
+
+<style>
+  .project-story {
+    animation: none;
+    --quiet: color-mix(in srgb, currentColor 70%, hsl(var(--background)));
+  }
+  .project-intro,
+  .project-column {
+    width: min(100%, var(--content-width));
+    margin: 32px auto 0;
+    padding-inline: 16px;
+  }
+  .project-intro {
+    text-align: center;
+    margin-top: 18px;
+  }
+  .project-intro h1 {
+    font-size: clamp(36px, 5vw, 46px);
+    line-height: 1.16;
+    letter-spacing: -0.05em;
+  }
+  .project-intro p {
+    margin-inline: auto;
+    margin-top: 8px;
+    color: var(--quiet);
+    font-weight: 400;
+    text-wrap: balance;
+    max-width: 24em;
+    font-size: 20px;
+  }
+  .project-meta,
+  .source,
+  .project-contact,
+  .project-next {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .project-meta {
+    margin-top: 12px;
+    justify-content: center;
+    gap: 20px;
+    flex-wrap: wrap;
+    letter-spacing: -0.01em;
+  }
+  .project-meta span,
+  .project-next span span {
+    color: var(--quiet);
+  }
+  .source,
+  .project-contact {
+    min-height: 44px;
+    width: fit-content;
+  }
+  section {
+    margin-top: 40px;
+  }
+  section p {
+    margin-top: 10px;
+    text-wrap: pretty;
+    color: var(--quiet);
+    line-height: 1.65;
+    letter-spacing: -0.006em;
+  }
+  .project-contact {
+    margin-top: 16px;
+    gap: 7px;
+    letter-spacing: -0.01em;
+  }
+  .project-contact :global(svg),
+  .source :global(svg) {
+    flex-shrink: 0;
+    stroke-width: 1.8;
+  }
+  .source {
+    gap: 5px;
+  }
+  .source :global(svg) {
+    translate: 0 -0.5px;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .source,
+    .project-contact,
+    .project-next {
+      transition: scale 120ms var(--settle);
+    }
+    :is(.source, .project-contact):active:not(:focus-visible) {
+      scale: 0.98;
+    }
+    .project-next:active:not(:focus-visible) {
+      scale: 0.995;
+    }
+  }
+  nav {
+    margin-top: 54px;
+  }
+  .project-next {
+    gap: 22px;
+    padding-block: 12px;
+  }
+  .project-next strong {
+    display: block;
+    margin-top: 3px;
+    letter-spacing: -0.03em;
+  }
+  .project-next :global(svg) {
+    margin-left: auto;
+  }
+  .next-print {
+    position: relative;
+    display: block;
+    width: clamp(72px, 16vw, 100px);
+    padding: 4px;
+    background: white;
+    box-shadow:
+      0 1px 2px #0002,
+      0 8px 14px -6px #0004;
+    border-radius: 7px;
+    transform: rotate(-7deg);
+  }
+  .next-print img {
+    background-size: cover;
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 3px;
+    outline: 1px solid #0002;
+    outline-offset: -1px;
+  }
+  @media (max-width: 480px) {
+    .project-column {
+      margin-top: 24px;
+    }
+    .project-intro p {
+      font-size: 18px;
+    }
+    .project-meta {
+      font-size: 13px;
+      gap: 12px;
+    }
+    .project-next {
+      gap: 16px;
+    }
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .source:hover {
+      color: var(--quiet);
+    }
+  }
+  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .project-contact :global(svg),
+    .project-next :global(svg),
+    .next-print {
+      transition: transform 180ms var(--settle);
+    }
+    .project-contact:hover :global(svg) {
+      transform: rotate(-9deg);
+    }
+    .project-contact:active:not(:focus-visible) :global(svg) {
+      transform: rotate(0) scale(0.94);
+    }
+    .project-next:hover .next-print {
+      transform: rotate(3deg);
+    }
+    .project-next:hover :global(svg) {
+      transform: translateX(4px);
+    }
+    .project-next:active:not(:focus-visible) .next-print {
+      transform: rotate(1deg) scale(0.97);
+    }
+  }
+</style>

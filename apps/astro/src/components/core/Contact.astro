@@ -1,84 +1,208 @@
 ---
+import '~/styles/index-row.css';
 import { Icon } from 'astro-icon/components';
-import { getRelativeLocaleUrl } from 'astro:i18n';
+import CopyButton from '~/components/CopyButton.astro';
+import CVDownload from '~/components/core/CVDownload.astro';
 import Overline from '~/components/core/Overline.astro';
 import Row from '~/components/core/Row.astro';
 import Section from '~/components/core/Section.astro';
-import Shortcut from '~/components/core/Shortcut.astro';
-import { profile, socials } from '~/lib/profile';
 import { languageNames, locales } from '~/i18n/locales';
+import { profile, socials } from '~/lib/profile';
 ---
 
-{
-  /*
-  Heading, then the rows and the line that introduces them. The heading block
-  stays capped to the column width; the rows are full width so their hover
-  fill can bleed, which is why these are siblings rather than one wrapper.
-*/
-}
-<div id="contact" class="flex w-full flex-col gap-8">
+<div id="contact">
   <Section>
-    <Overline>Contact</Overline>
+    <Overline as="h2">Contact</Overline>
   </Section>
 
-  {
-    /*
-    Inline flow lets the text wrap around the keycap on narrow screens.
-  */
-  }
-  <div class="flex w-full flex-col gap-4">
-    <Section>
-      <p class="type-body text-muted-foreground">
-        <a href={`mailto:${profile.email}`} class="text-foreground underline underline-offset-4"
-          >{profile.email}</a
-        >
-        {' · '}Press <Shortcut key="C" /> to copy it. These reach me too.
-      </p>
+  <div class="line">
+    <Section class="@container">
+      <div class="index-row">
+        <span class="channel">Email</span>
+        <div class="address">
+          <a href={`mailto:${profile.email}`}>{profile.email}</a>
+          <CopyButton
+            id="copy-email"
+            value={profile.email}
+            label="Copy email address"
+            copiedLabel="Email address copied"
+            shortcut="C"
+            variant="inline"
+          />
+        </div>
+      </div>
     </Section>
+  </div>
 
-    <ul class="flex w-full flex-col">
-      {
-        socials.map((social) => (
-          <li>
-            <Row href={social.href} external={social.href.startsWith('http')}>
-              <Icon name={social.icon} class="size-5 shrink-0 text-foreground" />
-              <span class:list={[social.markIsName ? 'sr-only' : 'type-body text-foreground']}>
-                {social.label}
+  <ul>
+    {
+      socials.map((social) => (
+        <li>
+          <Row href={social.href} external>
+            <span class="index-row w-full">
+              <span class="channel">
+                <Icon name={social.icon} class="size-4 shrink-0" aria-hidden="true" />
+                <span class:list={[social.markIsName ? 'sr-only' : 'sr-only @[21rem]:not-sr-only']}>
+                  {social.label}
+                </span>
               </span>
-
-              <span class="type-body ml-auto flex items-center gap-1.5 text-muted-foreground">
+              <span class="handle">
                 {social.handle}
                 <Icon
                   name="tabler:arrow-up-right"
-                  class="size-4 transition-transform group-hover:-translate-y-px group-hover:translate-x-px"
+                  class="arrow size-4 shrink-0"
+                  aria-hidden="true"
                 />
               </span>
-            </Row>
-          </li>
-        ))
-      }
-    </ul>
+            </span>
+          </Row>
+        </li>
+      ))
+    }
+  </ul>
+
+  <div class="line">
+    <Section class="@container">
+      <div class="index-row">
+        <span class="channel">CV</span>
+        <nav class="downloads" aria-label="Download curriculum vitae">
+          {
+            locales.map((locale) => (
+              <CVDownload locale={locale}>{languageNames[locale]} PDF</CVDownload>
+            ))
+          }
+        </nav>
+      </div>
+    </Section>
   </div>
-  <Section>
-    <nav
-      aria-label="Download curriculum vitae"
-      class="type-body flex flex-wrap items-center gap-x-5 gap-y-2"
-    >
-      <span class="text-muted-foreground">CV</span>
-      {
-        locales.map((locale) => (
-          <a
-            href={`${getRelativeLocaleUrl(locale, '')}cv.pdf`}
-            hreflang={locale}
-            lang={locale}
-            type="application/pdf"
-            download={`Pablo_Hernandez-CV-${locale}.pdf`}
-            class="text-foreground underline underline-offset-4 transition-colors hover:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
-          >
-            {languageNames[locale]} (PDF)
-          </a>
-        ))
-      }
-    </nav>
-  </Section>
 </div>
+
+<style>
+  #contact {
+    --quiet: light-dark(hsl(0 0% 40%), hsl(0 0% 65%));
+    --settle: cubic-bezier(0.23, 1, 0.32, 1);
+    line-height: 1.5rem;
+    letter-spacing: -0.01em;
+  }
+  #contact > :global(section) {
+    margin-bottom: 16px;
+  }
+  .index-row {
+    align-items: center;
+  }
+  .channel,
+  .handle,
+  .address,
+  .downloads {
+    display: flex;
+    align-items: center;
+  }
+  .channel {
+    gap: 8px;
+    color: var(--quiet);
+    font-size: 0.875rem;
+  }
+  .handle {
+    gap: 10px;
+    justify-content: space-between;
+    color: color-mix(in srgb, hsl(var(--foreground)) 78%, hsl(var(--background)));
+  }
+  .handle :global(.arrow) {
+    color: var(--quiet);
+    translate: 3px 0;
+  }
+  .address {
+    font-size: 1.0625rem;
+    font-weight: 475;
+    letter-spacing: -0.02em;
+  }
+  .address a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    border-radius: 5px;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .downloads {
+    flex-wrap: wrap;
+    column-gap: 24px;
+  }
+  .downloads :global(a) {
+    margin: 0 -8px;
+    font-size: 0.875rem;
+    padding-inline: 8px;
+    color: color-mix(in srgb, hsl(var(--foreground)) 78%, hsl(var(--background)));
+  }
+  .address :focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 1px;
+  }
+  li:focus-within :is(.channel, .handle),
+  .line :global(a:focus-visible) {
+    color: hsl(var(--foreground));
+  }
+  @container (width < 32rem) {
+    .address,
+    .handle {
+      font-size: 0.9375rem;
+    }
+    .channel {
+      gap: 6px;
+      font-size: 0.8125rem;
+    }
+    .downloads {
+      column-gap: 16px;
+    }
+  }
+  @container (width < 21rem) {
+    .downloads {
+      column-gap: 14px;
+    }
+    .downloads :global(a) {
+      font-size: 0.8125rem;
+      margin-inline: -6px;
+      padding-inline: 6px;
+    }
+  }
+  @container (width < 17rem) {
+    .address {
+      flex-wrap: wrap;
+    }
+  }
+  @media (hover: hover) and (pointer: fine) {
+    #contact :global(.line:has(a:hover, button:hover)) {
+      background: hsl(var(--surface));
+    }
+    li:hover :is(.channel, .handle),
+    li:hover :global(.arrow),
+    .downloads :global(a:hover) {
+      color: hsl(var(--foreground));
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .line {
+      transition: background-color var(--hover-color-duration, 100ms) ease;
+    }
+    li:not(:focus-within) :is(.channel, .handle) {
+      transition: color var(--hover-color-duration, 120ms) ease;
+    }
+    .address a,
+    .handle :global(.arrow) {
+      transition:
+        transform 150ms var(--settle),
+        color var(--hover-color-duration, 140ms) ease;
+    }
+    .address a:active:not(:focus-visible) {
+      transform: scale(0.97);
+    }
+    @media (hover: hover) and (pointer: fine) {
+      li:hover :global(.arrow) {
+        transform: translate(1.5px, -1.5px);
+      }
+    }
+    li :global(a:active:not(:focus-visible) .arrow) {
+      transform: scale(0.92);
+    }
+  }
+</style>

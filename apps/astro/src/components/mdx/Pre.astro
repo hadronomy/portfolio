@@ -1,16 +1,30 @@
 ---
+import { Icon } from 'astro-icon/components';
+import '~/styles/code-block.css';
 import type { HTMLAttributes } from 'astro/types';
 import CopyButton from '~/components/CopyButton.astro';
 
 interface Props extends HTMLAttributes<'pre'> {
   /** Set from the code fence meta, e.g. ```ts title="posts.ts" */
   title?: string;
+  'data-line-numbers-start'?: number;
+  'data-language'?: string;
+  'data-lines'?: number;
 }
 
-// Everything else the fence produced — the `shiki` and `twoslash` classes, the
-// theme custom properties, `data-line-numbers` — has to reach the real `pre`,
-// because both stylesheets key off attributes the highlighter put there.
-const { title, class: className, ...rest } = Astro.props;
+const { title, class: className, tabindex: _tabIndex, ...rest } = Astro.props;
+const language = rest['data-language'] ?? 'text';
+const start = Number(rest['data-line-numbers-start'] ?? 1);
+const digits = String(start + Number(rest['data-lines'] ?? 1) - 1).length;
+const marks: Record<string, string> = {
+  css: 'brand-css3',
+  js: 'brand-javascript',
+  ts: 'brand-typescript',
+  tsx: 'brand-react',
+  bash: 'terminal',
+  sh: 'terminal',
+  rust: 'brand-rust',
+};
 
 // Twoslash builds its hover cards out of `pre` too, and MDX routes every one of
 // them through here. The two are identical as elements, so `rehypeMarkCodeBlocks`
@@ -18,40 +32,44 @@ const { title, class: className, ...rest } = Astro.props;
 // grows a frame and a copy button of its own.
 const highlighted = String(className ?? '').includes('code-block-root');
 
+// Whitespace between a pre and its children would become part of the snippet.
+const code = await Astro.slots.render('default');
+
 // Twoslash renders its hover cards inside the block, so the raw text would drag
 // every type signature into the middle of the copied code.
 const TWOSLASH_NOISE =
-  '.twoslash-popup-container, .twoslash-completion-list, .twoslash-meta-line';
+  '.twoslash-popup-container, .twoslash-completion-list, .twoslash-meta-line, .twoslash-query-line';
 ---
 
 {
   highlighted ? (
-    /*
-      Shiki has already produced the whole block as markup, so nothing here
-      needs to run on the client except the copy button, which brings its own
-      delegated listener however many blocks a page has.
-    */
-    <figure class="code-block group relative my-8">
-      {title && (
-        <figcaption class="type-overline border-b border-border px-4 py-2.5 text-muted-foreground">
-          {title}
-        </figcaption>
-      )}
-
-      {/* Only placement and the hover reveal — the button's own look, its
-          confirmation and its clipboard handling all come with it. */}
+    <figure
+      class="code-block"
+      data-excerpt={start > 1 || undefined}
+      style={`--first-line: ${start - 1}; --digits: ${digits}ch`}
+    >
+      <figcaption>
+        <Icon name={`tabler:${marks[language] ?? 'file-code'}`} aria-hidden="true" />
+        <span>{title ?? (language === 'text' ? 'Code' : language)}</span>
+        {start > 1 && <span class="sr-only">Excerpt from line {start}</span>}
+      </figcaption>
       <CopyButton
-        from="pre"
+        from="pre > code"
         strip={TWOSLASH_NOISE}
         label="Copy code"
-        class="absolute top-2.5 right-2.5 z-10 opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
+        variant="inline"
+        class="absolute top-0 right-1"
       />
 
-      {/* No line break inside: `pre` keeps whitespace, and one would render
-          as an empty first row of code. */}
-      <pre class={className} {...rest}><slot /></pre>
+      <code-sample>
+        <pre class={className} {...rest} set:html={code} />
+      </code-sample>
     </figure>
   ) : (
-    <pre class={className} {...rest}><slot /></pre>
+    <pre class:list={[className, 'not-fumadocs-codeblock']} {...rest} set:html={code} />
   )
 }
+
+<script>
+  import '~/components/mdx/code-sample';
+</script>

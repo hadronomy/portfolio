@@ -1,0 +1,373 @@
+---
+import { Icon } from 'astro-icon/components';
+import type { MarkdownHeading } from 'astro';
+
+interface Props {
+  headings: MarkdownHeading[];
+}
+const sections = Astro.props.headings.filter(
+  ({ depth, slug }) => (depth === 2 || depth === 3) && slug !== 'footnote-label'
+);
+---
+
+{
+  sections.length >= 3 && (
+    <article-contents>
+      <details>
+        <summary>
+          <svg class="progress" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+            <circle cx="8" cy="8" r="6.25" />
+            <circle class="read" cx="8" cy="8" r="6.25" pathLength="1" stroke-dashoffset="1" />
+          </svg>
+          <span>On this page</span>
+          <Icon name="tabler:chevron-down" width="16" height="16" aria-hidden="true" />
+        </summary>
+        <div class="scroll">
+          <nav aria-label="Article sections">
+            <svg class="track" width="20" aria-hidden="true">
+              <path id="contents-line" />
+            </svg>
+            <svg class="marker" width="20" aria-hidden="true">
+              <use href="#contents-line" />
+            </svg>
+            {sections.map(({ slug, text, depth }) => (
+              <a href={`#${slug}`} class:list={{ nested: depth === 3 }}>
+                {text}
+              </a>
+            ))}
+          </nav>
+        </div>
+      </details>
+    </article-contents>
+  )
+}
+
+<style>
+  article-contents {
+    display: block;
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    color: var(--quiet);
+    background: hsl(var(--background));
+    margin-bottom: 1.25rem;
+    font-size: 0.875rem;
+  }
+  @media (width < 72rem) {
+    article-contents:has(details:not([open]))::after {
+      content: '';
+      position: absolute;
+      top: 100%;
+      inset-inline: 0;
+      height: 10px;
+      background: linear-gradient(hsl(var(--background)), transparent);
+      pointer-events: none;
+    }
+  }
+  summary {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-height: 48px;
+    cursor: pointer;
+    list-style: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  summary span {
+    flex: 1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  summary::-webkit-details-marker {
+    display: none;
+  }
+  details[open] summary :global([data-icon]) {
+    transform: rotate(180deg);
+  }
+  .progress {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.5;
+    transform: rotate(-90deg);
+  }
+  .progress circle:first-child {
+    opacity: 0.25;
+  }
+  .read {
+    stroke-dasharray: 1;
+    stroke: hsl(var(--foreground));
+  }
+  .scroll {
+    position: absolute;
+    inset-inline: -1rem;
+    padding: 0 1rem 1rem;
+    background: hsl(var(--background));
+    overflow: auto;
+    overscroll-behavior: contain;
+    max-height: min(65svh, 32rem, var(--available, 65svh));
+    box-shadow: 0 14px 14px -14px #0003;
+  }
+  nav {
+    position: relative;
+  }
+  a {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    line-height: 1.4;
+    padding: 6px 4px 6px 16px;
+    overflow-wrap: anywhere;
+  }
+  a.nested {
+    padding-left: 28px;
+  }
+  a:focus-visible {
+    outline-offset: -2px;
+    border-radius: 4px;
+  }
+  .track,
+  .marker {
+    position: absolute;
+    inset: 0 auto 0 0;
+    height: 100%;
+    fill: none;
+    stroke: hsl(var(--foreground));
+    stroke-linecap: round;
+    pointer-events: none;
+  }
+  .track {
+    opacity: 0.22;
+  }
+  .marker {
+    stroke-width: 1.75;
+    mask: linear-gradient(transparent, #000 22%, #000 78%, transparent) 0 var(--position, 0px) /
+      100% var(--length, 0px) no-repeat;
+  }
+  a[aria-current],
+  a:focus-visible,
+  summary:focus-visible {
+    color: hsl(var(--foreground));
+  }
+  @media (hover: hover) {
+    a:hover,
+    summary:hover {
+      color: hsl(var(--foreground));
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    a,
+    summary {
+      transition: color var(--hover-color-duration, 160ms) ease;
+    }
+    summary :global([data-icon]) {
+      transition: transform 200ms cubic-bezier(0.23, 1, 0.32, 1);
+    }
+    .marker {
+      transition:
+        mask-position 230ms cubic-bezier(0.23, 1, 0.32, 1),
+        mask-size 230ms cubic-bezier(0.23, 1, 0.32, 1);
+    }
+    details[open] .scroll {
+      animation: open-list 160ms cubic-bezier(0.23, 1, 0.32, 1);
+    }
+    @keyframes open-list {
+      from {
+        transform: translateY(-4px);
+      }
+    }
+  }
+  @media (width < 72rem) {
+    :global(body:has(article-contents) .scroll-blur[data-edge='top']) {
+      display: none;
+    }
+  }
+  @media (min-width: 72rem) {
+    article-contents {
+      position: absolute;
+      inset: 0 auto 0 calc(100% + 4rem);
+      width: min(13rem, calc(50vw - 24rem));
+      font-size: 0.84375rem;
+      background: none;
+    }
+    details {
+      position: sticky;
+      top: 5rem;
+    }
+    .scroll {
+      position: static;
+      padding: 0;
+      box-shadow: none;
+      max-height: calc(100svh - 10rem);
+      animation: none !important;
+      background: none;
+    }
+    a {
+      min-height: 32px;
+    }
+    @media (scripting: enabled) {
+      summary {
+        display: none;
+      }
+    }
+  }
+</style>
+<script>
+  class ArticleContents extends HTMLElement {
+    #controller?: AbortController;
+    connectedCallback() {
+      const controller = new AbortController();
+      this.#controller = controller;
+      const { signal } = controller;
+      const wide = matchMedia('(min-width: 72rem)');
+      const details = this.querySelector('details')!;
+      const summary = this.querySelector('summary')!;
+      const label = summary.querySelector('span')!;
+      const initialLabel = label.textContent;
+      const progress = summary.querySelector('circle.read')!;
+      const nav = this.querySelector('nav')!;
+      const line = nav.querySelector('path')!;
+      const marker = nav.querySelector<SVGElement>('.marker')!;
+      const links = Array.from(nav.querySelectorAll('a'));
+      const headings = links.map((link) =>
+        document.getElementById(decodeURIComponent(link.hash.slice(1)))
+      );
+      const article = this.closest('article')!;
+      const layout = () => {
+        details.open = wide.matches;
+      };
+      layout();
+      wide.addEventListener('change', layout, { signal });
+
+      const motion = matchMedia('(prefers-reduced-motion: no-preference)');
+      let current: HTMLAnchorElement | undefined;
+      const indicate = () => {
+        if (!current || !details.open) return;
+        marker.style.setProperty('--position', current.offsetTop + 'px');
+        marker.style.setProperty('--length', current.offsetHeight + 'px');
+        const panel = nav.parentElement!;
+        if (
+          current.offsetTop < panel.scrollTop ||
+          current.offsetTop + current.offsetHeight > panel.scrollTop + panel.clientHeight
+        ) {
+          panel.scrollTop = current.offsetTop - panel.clientHeight / 2;
+        }
+      };
+      // The line bends between labels, including when a heading wraps after a font change.
+      const draw = () => {
+        if (!details.open) return;
+        const x = (link: HTMLAnchorElement) => (link.classList.contains('nested') ? 14 : 2);
+        let previous = x(links[0]);
+        let d = `M${previous} 4`;
+        for (const link of links) {
+          const next = x(link);
+          if (next === previous) continue;
+          const y = link.offsetTop;
+          d += `V${y - 10} C${previous} ${y + 2} ${next} ${y - 2} ${next} ${y + 10}`;
+          previous = next;
+        }
+        line.setAttribute('d', d + 'V' + (nav.offsetHeight - 4));
+        indicate();
+      };
+      const observer = new ResizeObserver(draw);
+      for (const link of links) observer.observe(link);
+      signal.addEventListener('abort', () => observer.disconnect());
+      const fitMenu = () => {
+        if (wide.matches || !details.open) return;
+        const space = innerHeight - summary.getBoundingClientRect().bottom - 52;
+        details.style.setProperty('--available', Math.max(140, space) + 'px');
+      };
+      const track = () => {
+        fitMenu();
+        const rect = article.getBoundingClientRect();
+        const atEnd = rect.bottom <= innerHeight;
+        const i = atEnd
+          ? links.length - 1
+          : headings.findLastIndex(
+              (h) => h && h.getBoundingClientRect().top <= Math.max(108, innerHeight * 0.18)
+            );
+        if (!wide.matches) {
+          const fraction = Math.max(
+            0,
+            Math.min(1, -rect.top / Math.max(1, rect.height - innerHeight))
+          );
+          progress.setAttribute('stroke-dashoffset', String(1 - fraction));
+        }
+        if (current === links[i]) return;
+        const previous = current;
+        current?.removeAttribute('aria-current');
+        current = links[i];
+        current?.setAttribute('aria-current', 'location');
+        label.textContent = current?.textContent ?? initialLabel;
+        if (!wide.matches && motion.matches && !details.open) {
+          const down = i >= 0 && (!previous || links.indexOf(previous) < i);
+          label.animate(
+            [
+              { transform: `translateY(${down ? 3 : -3}px)`, opacity: 0.7 },
+              { transform: 'none', opacity: 1 },
+            ],
+            { duration: 160, easing: 'cubic-bezier(.23,1,.32,1)' }
+          );
+        }
+        if (!current) marker.style.removeProperty('--length');
+        indicate();
+      };
+      document.addEventListener('scroll', track, { signal, passive: true });
+      window.addEventListener('resize', track, { signal });
+      details.addEventListener(
+        'toggle',
+        () => {
+          if (
+            details.open &&
+            !wide.matches &&
+            summary.getBoundingClientRect().bottom > innerHeight - 208
+          ) {
+            summary.scrollIntoView({ block: 'start' });
+          }
+          fitMenu();
+          draw();
+        },
+        { signal }
+      );
+      const close = () => {
+        if (!wide.matches) details.open = false;
+      };
+      nav.addEventListener(
+        'click',
+        (event) => {
+          if ((event.target as Element).closest('a') && !event.metaKey && !event.ctrlKey) close();
+        },
+        { signal }
+      );
+      document.addEventListener(
+        'pointerdown',
+        (event) => {
+          if (!details.contains(event.target as Node)) close();
+        },
+        { signal }
+      );
+      document.addEventListener(
+        'focusin',
+        (event) => {
+          if (!details.contains(event.target as Node)) close();
+        },
+        { signal }
+      );
+      details.addEventListener(
+        'keydown',
+        (event) => {
+          if (event.key === 'Escape' && !wide.matches && details.open) {
+            close();
+            summary.focus();
+          }
+        },
+        { signal }
+      );
+      track();
+    }
+    disconnectedCallback() {
+      this.#controller?.abort();
+    }
+  }
+  customElements.define('article-contents', ArticleContents);
+</script>

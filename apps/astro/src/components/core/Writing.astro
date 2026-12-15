@@ -1,4 +1,6 @@
 ---
+import { Icon } from 'astro-icon/components';
+import '~/styles/section-action.css';
 import Overline from '~/components/core/Overline.astro';
 import Section from '~/components/core/Section.astro';
 import WritingList from '~/components/core/WritingList.astro';
@@ -7,13 +9,22 @@ import { getPosts } from '~/lib/posts';
 const posts = (await getPosts()).slice(0, 5);
 ---
 
-{/* The section is omitted entirely rather than rendered empty — a Writing
-    heading over nothing reads worse than no heading. */}
+{
+  /* The section is omitted entirely rather than rendered empty — a Writing
+    heading over nothing reads worse than no heading. */
+}
 {
   posts.length > 0 && (
     <div id="writing" class="flex w-full flex-col gap-4">
       <Section>
-        <Overline>Writing</Overline>
+        <div class="flex items-center justify-between">
+          <Overline as="h2">Writing</Overline>
+          <a class="section-action" href="/blog/">
+            <span>
+              All writing <Icon name="tabler:arrow-right" aria-hidden="true" />
+            </span>
+          </a>
+        </div>
       </Section>
 
       <WritingList {posts} />

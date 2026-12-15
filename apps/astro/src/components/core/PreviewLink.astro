@@ -1,0 +1,99 @@
+---
+import { Icon } from 'astro-icon/components';
+import Ull from '~/components/svg/Ull.astro';
+import type { ExperienceLink } from '~/lib/profile';
+import { posterPreview } from '~/lib/work-images.server';
+import { workProjects, type ProjectId } from '~/lib/work-projects';
+
+interface Props {
+  link: ExperienceLink;
+}
+
+function projectLink(id: ProjectId) {
+  const project = workProjects.find((item) => item.id === id);
+  if (!project) throw new Error(`Unknown timeline project: ${id}`);
+  return { name: project.title, url: project.href, preview: posterPreview(project.cover) };
+}
+
+const { link } = Astro.props;
+const { url, name, preview } = 'project' in link ? projectLink(link.project) : link;
+const external = 'mark' in link;
+---
+
+<span class="spaced"
+  >{' '}<a
+    href={url}
+    target={external ? '_blank' : undefined}
+    rel={external ? 'noreferrer' : undefined}
+    data-cursor="preview"
+    data-cursor-src={preview}
+  >
+    {
+      external && (
+        <span aria-hidden="true">
+          {link.mark === 'ull' ? (
+            <Ull class="h-[13px] w-4" />
+          ) : (
+            <Icon name="simple-icons:github" width="15" height="15" />
+          )}
+        </span>
+      )
+    }<span class="name">{name}</span>
+  </a>{' '}</span
+>
+<link rel="prefetch" as="image" href={preview} />
+
+<style>
+  /* Spaces collapse at a line break. The hit area can still extend into the margin. */
+  .spaced {
+    word-spacing: 0.25em;
+  }
+  a {
+    word-spacing: normal;
+    margin-inline: -0.25em;
+    display: inline-flex;
+    align-items: baseline;
+    vertical-align: baseline;
+    gap: 0.38em;
+    max-width: 100%;
+    padding-inline: 0.25em;
+    color: hsl(var(--foreground));
+    font-weight: 450;
+    border-radius: 3px;
+  }
+  [aria-hidden] {
+    flex-shrink: 0;
+    align-self: flex-start;
+    display: grid;
+    height: 1lh;
+    align-items: center;
+  }
+  [aria-hidden] :global(svg) {
+    width: 1em;
+    height: auto;
+  }
+  .name {
+    text-decoration: underline;
+    text-decoration-color: hsl(var(--foreground) / 0.35);
+    text-underline-offset: 0.2em;
+    text-decoration-thickness: 1px;
+    transition: text-decoration-color var(--hover-color-duration, 140ms) ease;
+  }
+  a:active {
+    background: hsl(var(--foreground) / 0.13);
+  }
+  a:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 3px;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    a:hover .name {
+      text-decoration-color: currentColor;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .name {
+      transition: none;
+    }
+  }
+</style>

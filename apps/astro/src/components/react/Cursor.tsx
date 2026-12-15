@@ -1,5 +1,6 @@
 'use client';
 
+import { IconArrowUpRight } from '@tabler/icons-react';
 import { motion } from 'motion/react';
 import * as React from 'react';
 import CursorHint from '~/components/react/CursorHint';
@@ -207,7 +208,26 @@ const BOX_CLIP =
 /* Link Preview: 164x104 of media inside 2px of padding. The pressed variant
    carries its own smaller media, so the card dips by about 4% under a click. */
 const PREVIEW = { width: 168, height: 108 };
+const ARTICLE_PREVIEW = { width: 200, height: 107 };
 const PREVIEW_PRESSED = { width: 162, height: 104 };
+
+function previewOffset(target: Element, height: number) {
+  const link = target.getBoundingClientRect();
+  const paragraph = target
+    .closest('[data-preview-context], .article p')
+    ?.getBoundingClientRect();
+  const text = paragraph && paragraph.height <= 120 ? paragraph : link;
+  const gap = 10;
+  const above = link.bottom - text.top + gap;
+  const below = text.bottom - link.top + gap;
+  const roomAbove = link.top - above >= height;
+  const roomBelow = link.bottom + below + height <= window.innerHeight;
+  if (roomBelow && (!roomAbove || below < above)) return below;
+  if (roomAbove) return -above;
+  return link.top > window.innerHeight - link.bottom
+    ? -link.height - gap
+    : link.height + gap;
+}
 
 export default function Cursor() {
   // Nothing is rendered on the server, or on a device that cannot hover, or for
@@ -217,6 +237,13 @@ export default function Cursor() {
   const [pressed, setPressed] = React.useState(false);
   const [away, setAway] = React.useState(true);
   const [src, setSrc] = React.useState<string | null>(null);
+  const [destination, setDestination] = React.useState('');
+  const [previewY, setPreviewY] = React.useState(0);
+  const [previewSize, setPreviewSize] = React.useState(PREVIEW);
+  const captionRef = React.useRef<HTMLSpanElement>(null);
+  const previewTarget = React.useRef<Element | null>(null);
+
+  const point = React.useRef({ x: 0, y: 0, width: PREVIEW.width });
   const [label, setLabel] = React.useState({
     text: '',
     active: false,
@@ -234,10 +261,19 @@ export default function Cursor() {
   const root = React.useRef<HTMLDivElement>(null);
 
   React.useEffect(() => {
-    setEnabled(
-      window.matchMedia('(hover: hover) and (pointer: fine)').matches &&
-        !window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+    const pointer = window.matchMedia(
+      '(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)',
     );
+    function sync() {
+      setEnabled(pointer.matches);
+      isAway.current = true;
+      setAway(true);
+      setPressed(false);
+      setVariant('dot');
+    }
+    sync();
+    pointer.addEventListener('change', sync);
+    return () => pointer.removeEventListener('change', sync);
   }, []);
 
   /*
@@ -282,16 +318,33 @@ export default function Cursor() {
     };
   }, [enabled]);
 
+  const position = React.useCallback(() => {
+    const { x: lastX, y: lastY } = point.current;
+    if (!root.current) return;
+    const edge = point.current.width / 2 + 8;
+    const x = previewTarget.current
+      ? Math.max(edge, Math.min(lastX, window.innerWidth - edge))
+      : lastX;
+    root.current.style.transform = `translate3d(${x}px, ${lastY}px, 0)`;
+  }, []);
   React.useEffect(() => {
     if (!enabled) return;
-
+    let dwell: number | undefined;
+    const reset = () => {
+      window.clearTimeout(dwell);
+      previewTarget.current = null;
+      position();
+      setVariant('dot');
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') reset();
+    };
     const move = (event: PointerEvent) => {
       if (event.pointerType !== 'mouse') return;
 
-      const el = root.current;
-      if (el) {
-        el.style.transform = `translate3d(${event.clientX}px, ${event.clientY}px, 0)`;
-      }
+      point.current.x = event.clientX;
+      point.current.y = event.clientY;
+      position();
 
       // Landing on the pointer rather than flying in from the corner is now
       // just the first write; there is no travel to suppress.
@@ -307,14 +360,38 @@ export default function Cursor() {
         '[data-cursor]',
       );
 
-      if (!target) return setVariant('dot');
+      if (event.pointerType !== 'mouse') return;
+      if (
+        target &&
+        event.relatedTarget instanceof Node &&
+        target.contains(event.relatedTarget)
+      )
+        return;
+      if (!target) return reset();
+      window.clearTimeout(dwell);
+      previewTarget.current = null;
 
       const kind = target.getAttribute('data-cursor');
       const preview = target.getAttribute('data-cursor-src');
-
-      if (kind === 'preview' && preview) {
-        setSrc(preview);
-        return setVariant('preview');
+      const host = target.getAttribute('data-destination') ?? '';
+      if (kind === 'preview' && (preview || host)) {
+        if (host && target.querySelector('img, picture')) return reset();
+        const open = () => {
+          previewTarget.current = target;
+          setDestination(host);
+          setSrc(preview);
+          setVariant('preview');
+          if (!host) setPreviewY(previewOffset(target, PREVIEW.height));
+        };
+        if (!host) return open();
+        reset();
+        // Use the pause to load the local thumbnail before the cursor opens.
+        if (preview?.startsWith('/') && !preview.startsWith('//')) {
+          const image = new Image();
+          image.src = preview;
+        }
+        dwell = window.setTimeout(open, 380);
+        return;
       }
 
       if (kind === 'label' || kind === 'hint') {
@@ -339,11 +416,14 @@ export default function Cursor() {
     // Leaving the window fades the follower but keeps its position, so coming
     // back does not send it flying in from wherever it was parked.
     const leave = () => {
+      reset();
       isAway.current = true;
       setAway(true);
       setPressed(false);
     };
 
+    document.addEventListener('keydown', onKeyDown);
+    document.addEventListener('astro:before-swap', reset);
     document.addEventListener('pointermove', move, { passive: true });
     if (RAW_POSITION) {
       document.addEventListener(RAW_POSITION as 'pointermove', move, {
@@ -357,6 +437,10 @@ export default function Cursor() {
     document.addEventListener('pointerleave', leave, { passive: true });
 
     return () => {
+      window.clearTimeout(dwell);
+      previewTarget.current = null;
+      document.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('astro:before-swap', reset);
       document.removeEventListener('pointermove', move);
       if (RAW_POSITION) {
         document.removeEventListener(RAW_POSITION as 'pointermove', move);
@@ -367,7 +451,7 @@ export default function Cursor() {
       document.removeEventListener('pointercancel', up);
       document.removeEventListener('pointerleave', leave);
     };
-  }, [enabled]);
+  }, [enabled, position]);
 
   // The pill is sized by its own text, and Motion needs a number to spring
   // towards, so the copy is laid out once in a hidden twin and measured.
@@ -378,33 +462,47 @@ export default function Cursor() {
     setPill({ width: Math.ceil(box.width), height: Math.ceil(box.height) });
   }, [label, enabled]);
 
+  React.useLayoutEffect(() => {
+    const target = previewTarget.current;
+    if (variant !== 'preview' || !target) return;
+    const caption = captionRef.current;
+    const size = caption
+      ? {
+          width: Math.max(
+            src ? ARTICLE_PREVIEW.width : 0,
+            caption.offsetWidth + 4,
+          ),
+          height: (src ? ARTICLE_PREVIEW.height : 4) + caption.offsetHeight,
+        }
+      : PREVIEW;
+    if (caption) setPreviewY(previewOffset(target, size.height));
+    setPreviewSize(size);
+    point.current.width = size.width;
+    position();
+  }, [variant, destination, src, position]);
+
   // The empty React element identifies this idle island before it has visible content.
   if (!enabled) return <React.Fragment />;
 
   const isPreview = variant === 'preview';
+  const isDestination = isPreview && !!destination;
   const isLabel = variant === 'label';
   const isHint = variant === 'hint';
   const isArrow = variant === 'dot' || isHint;
 
   const size = isPreview
-    ? pressed
+    ? pressed && !destination
       ? PREVIEW_PRESSED
-      : PREVIEW
+      : previewSize
     : isLabel
       ? pill
       : ARROW_BOX;
 
-  /*
-    Where the card sits relative to the tip, in px on both axes so the two
-    positions interpolate — a percentage and a number do not.
-
-    A preview is centred on the pointer, the way it always was. A label is not:
-    it is describing the thing under the pointer, and a pill centred on the tip
-    covers exactly what you are pointing at. Offsetting it clear of the arrow
-    is what lets you read the label and see the dot at the same time.
-  */
   const offset = isPreview
-    ? { x: -size.width / 2, y: -size.height / 2 }
+    ? {
+        x: -size.width / 2,
+        y: previewY < 0 ? previewY - size.height : previewY,
+      }
     : isLabel
       ? { x: 16, y: 12 }
       : { x: 0, y: 0 };
@@ -430,14 +528,18 @@ export default function Cursor() {
         from the tip to wherever that shape belongs, and its clip from the
         arrow's outline to the box's — which by the end clips nothing, leaving
         `border-radius` to round the card. What the arrow is made of never
-        changes: the same tint over the same blur, all the way through.
+        changes until the caption needs an opaque surface for contrast.
 
         Anchored by the tip rather than centred, because a pointer's hotspot is
         its point. Where a card wants to sit relative to that is `offset`'s job.
       */}
         <motion.div
           className={`absolute top-0 left-0 flex items-center justify-center overflow-hidden backdrop-blur-[10px] transition-colors duration-200 ${
-            isLabel ? 'cursor-pill' : 'bg-cursor'
+            isLabel
+              ? 'cursor-pill'
+              : isDestination
+                ? 'bg-[light-dark(white,#242424)]'
+                : 'bg-cursor'
           }`}
           style={{
             /* Whatever the trigger is reporting. The pill mixes its own tint
@@ -445,6 +547,9 @@ export default function Cursor() {
             ...(label.tint
               ? { ['--cursor-tint' as string]: label.tint }
               : null),
+            boxShadow: isDestination
+              ? 'inset 0 0 0 1px hsl(var(--foreground) / 0.12)'
+              : undefined,
             backdropFilter: 'blur(10px)',
             WebkitBackdropFilter: 'blur(10px)',
             transformOrigin: '0 0',
@@ -455,7 +560,8 @@ export default function Cursor() {
             clipPath: isArrow ? ARROW_CLIP : BOX_CLIP,
             borderRadius: isArrow ? 0 : isPreview ? 10 : 16,
             padding: isPreview ? 2 : 0,
-            scale: isArrow && pressed ? 0.88 : 1,
+            scale:
+              pressed && isArrow ? 0.88 : pressed && isDestination ? 0.965 : 1,
           }}
           transition={{
             ...MORPH,
@@ -492,20 +598,36 @@ export default function Cursor() {
 
           {/* Sized to the box rather than fixed, so the picture grows with the
             card instead of popping in at full size once the morph finishes. */}
-          {src && (
-            <motion.img
-              src={src}
-              alt=""
-              className="h-full w-full rounded-[9px] object-cover"
-              /* The element only exists once there is a source, so the first
-               preview of a session mounts mid-morph. Without a starting value
-               it mounts already opaque and the hold below never applies to the
-               one hover most likely to be someone's first. */
-              initial={{ opacity: 0 }}
-              animate={{ opacity: isPreview ? 1 : 0 }}
-              transition={isPreview ? CONTENTS : CONTENTS_OUT}
-            />
-          )}
+          <motion.div
+            className="flex h-full w-full flex-col items-center overflow-hidden rounded-[8px]"
+            animate={{ opacity: isPreview ? 1 : 0 }}
+            transition={isPreview ? CONTENTS : CONTENTS_OUT}
+          >
+            {src && (
+              <img
+                key={src}
+                src={src}
+                onError={() => {
+                  if (destination) setSrc(null);
+                }}
+                alt=""
+                className="min-h-0 w-full flex-1 rounded-[8px] bg-white object-cover"
+              />
+            )}
+            {destination && (
+              <span
+                ref={captionRef}
+                className="flex w-max max-w-[min(16rem,80vw)] shrink-0 items-center gap-1 px-2 py-1 text-[13px] leading-[18px] font-medium text-foreground"
+              >
+                <span className="[overflow-wrap:anywhere]">{destination}</span>
+                <IconArrowUpRight
+                  size={14}
+                  stroke={1.8}
+                  className="shrink-0 opacity-70"
+                />
+              </span>
+            )}
+          </motion.div>
 
           <motion.span
             className="type-body-xs absolute inset-0 flex items-center justify-center gap-1.5 px-2.5 py-1 whitespace-nowrap text-foreground"

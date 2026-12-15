@@ -1,0 +1,290 @@
+.law-document {
+  position: relative;
+  width: min(96%, 460px);
+  margin: 48px auto 24px;
+  isolation: isolate;
+}
+.boe-pages {
+  aspect-ratio: 2 / 1;
+  position: relative;
+}
+.boe-pages button {
+  position: absolute;
+  width: 66%;
+  top: 0;
+  left: 17%;
+  transform-origin: 50% 0;
+  transform: rotate(-2.2deg);
+  height: 100%;
+}
+.project-example .boe-pages button {
+  --press: 0.99;
+  cursor: zoom-in;
+}
+.boe-pages button:last-child {
+  transform: rotate(2deg);
+}
+.boe-pages button[inert] {
+  z-index: -1;
+  transform: translateX(-6%) rotate(-7deg) scale(0.94);
+}
+.boe-pages button:last-child[inert] {
+  transform: translateX(6%) rotate(7deg) scale(0.94);
+}
+.boe-pages[data-view='compare'] button {
+  transform: translateX(-37%) rotate(-4deg) scale(0.75);
+}
+.boe-pages[data-view='compare'] button:last-child {
+  transform: translateX(37%) rotate(3deg) scale(0.75);
+}
+.boe-scan {
+  display: block;
+  position: relative;
+  background: white;
+  outline: 1px solid #00000018;
+  outline-offset: -1px;
+  border-radius: 2px;
+  overflow: hidden;
+}
+.boe-pages .boe-scan {
+  position: absolute;
+  inset: 0 0 auto;
+  box-shadow:
+    0 1px 3px #0002,
+    0 12px 24px -8px #0004;
+}
+
+.boe-scan::after {
+  content: '';
+  position: absolute;
+  background: #69dbba80;
+  mix-blend-mode: multiply;
+  clip-path: polygon(0 3%, 100% 0%, 99.8% 98%, 0.3% 100%);
+}
+.boe-scan[data-year='1978']::after {
+  inset: 37% 5.5% 56.5% 50.9%;
+}
+.boe-scan[data-year='1992']::after {
+  inset: 28.9% 12.5% 64.5% 20.6%;
+}
+.law-sheet {
+  position: relative;
+  text-align: left;
+  isolation: isolate;
+  color: #2b2924;
+  background: #f7f6f1;
+  border-radius: 3px;
+  box-shadow:
+    inset 0 0 0 1px #0001,
+    0 -2px 6px #0001,
+    0 12px 22px -8px #0004;
+  padding: 5px clamp(16px, 5vw, 28px) 20px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .project-example .boe-pages button {
+    transition:
+      transform 270ms var(--settle),
+      scale 120ms var(--settle);
+  }
+}
+.boe-reader {
+  margin: auto;
+  padding: 0;
+  background: var(--paper);
+  color: var(--ink);
+  border: 0;
+  border-radius: 10px;
+  width: min(94vw, 1000px);
+  max-width: none;
+  max-height: 96dvh;
+  overflow: hidden;
+}
+.boe-reader::backdrop {
+  background: #000b;
+}
+html:has(.boe-reader[open]) {
+  overflow: hidden;
+}
+.boe-tools {
+  display: flex;
+  align-items: center;
+  padding: 4px 8px 4px 16px;
+}
+.boe-tools a {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-right: auto;
+  min-height: 44px;
+}
+.boe-tools .icon-button:first-of-type svg {
+  translate: 0.5px 0.5px;
+}
+.boe-viewport {
+  display: grid;
+  grid-template: 100% / 100%;
+  overflow: auto;
+  height: calc(94dvh - 52px);
+  overscroll-behavior: contain;
+  background: #85858333;
+}
+.boe-viewport .work-image {
+  --preview-blur: 0px;
+}
+.boe-viewport .boe-scan {
+  width: min(100%, (94dvh - 52px) * 0.707);
+  margin: auto;
+}
+.boe-viewport[data-zoom='true'] .boe-scan {
+  width: clamp(850px, 150%, 1250px);
+}
+.boe-viewport[data-zoom='true'] .boe-scan[data-year='1978'] {
+  width: min(219%, 1250px);
+}
+.law-row,
+.law-note {
+  display: grid;
+}
+.law-row + .law-row {
+  margin-top: 12px;
+  border-top: 1px dashed #45382244;
+}
+/* Let the longest version size each row, even when its source is inactive. */
+.law-row > div,
+.law-note span {
+  grid-area: 1 / 1;
+}
+.law-row > [inert],
+.law-note [aria-hidden='true'] {
+  visibility: hidden;
+}
+.law-source {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font: 12px/1.5 var(--font-mono);
+  min-height: 44px;
+  color: #55574e;
+}
+.law-sheet blockquote,
+.translation {
+  font:
+    clamp(17px, 3vw, 20px)/1.33 Georgia,
+    serif;
+  letter-spacing: -0.015em;
+  text-wrap: pretty;
+}
+.translation {
+  color: #605e57;
+}
+.law-sheet mark {
+  color: inherit;
+  white-space: nowrap;
+  position: relative;
+  background: none;
+}
+.law-sheet a {
+  gap: 4px;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: #44483f;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.law-sheet a svg,
+.boe-tools a svg {
+  translate: 0 -0.5px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .law-sheet a:hover,
+  .boe-tools a:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    text-decoration-thickness: 1.5px;
+  }
+}
+.law-sheet mark::before {
+  content: '';
+  position: absolute;
+  inset: 1px -3px -1px;
+  background: #58d4b28f;
+  z-index: -1;
+  clip-path: polygon(2% 12%, 100% 1%, 98% 90%, 0% 98%);
+  transform-origin: left;
+}
+.law-actions {
+  width: min(96%, 460px);
+  gap: 10px;
+}
+.dates {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  flex: 1;
+  isolation: isolate;
+  position: relative;
+  font-size: 13px;
+  font-weight: 510;
+}
+.dates::before,
+.dates::after {
+  content: '';
+  position: absolute;
+  inset: 2px 0;
+  border-radius: 10px;
+  z-index: -1;
+  background: hsl(var(--foreground) / 0.06);
+}
+.dates::after {
+  inset: 5px auto 5px 3px;
+  width: calc(100% / 3 - 6px);
+  background: var(--paper);
+  border-radius: 7px;
+  box-shadow:
+    0 1px 3px #0002,
+    0 0 0 1px #0000000a;
+}
+.dark .dates::after {
+  background: #373737;
+  box-shadow:
+    inset 0 1px #ffffff1a,
+    0 1px 3px #0003;
+}
+.dates[data-view='1992']::after {
+  transform: translateX(calc(100% + 6px));
+}
+.dates[data-view='compare']::after {
+  transform: translateX(calc(200% + 12px));
+}
+.dates button {
+  border-radius: 9px;
+}
+.dates button[aria-pressed='false'] {
+  color: var(--pencil);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .dates:not(:has(:focus-visible))::after {
+    transition: transform 215ms var(--settle);
+  }
+}
+@media (max-width: 440px) {
+  .dates button span {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .project-example:not(:has(:focus-visible)) .law-row > :not([inert]) mark::before {
+    animation: marker 240ms var(--settle);
+  }
+}
+@keyframes marker {
+  from {
+    transform: scaleX(0);
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  .dates button[aria-pressed='false']:hover {
+    color: var(--ink);
+  }
+}

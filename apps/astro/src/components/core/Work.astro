@@ -1,7 +1,9 @@
 ---
 import { terrainContours } from '~/lib/terrain';
 import WorkGallery from '~/components/react/WorkGallery';
-import { workProjects as projects } from '~/lib/work-projects';
+import { prepareProject } from '~/lib/work-images.server';
+import { workProjects } from '~/lib/work-projects';
+const projects = await Promise.all(workProjects.map(prepareProject));
 const contours = terrainContours({ width: 1600, height: 800, seed: 20260906 });
 ---
 
@@ -19,15 +21,30 @@ const contours = terrainContours({ width: 1600, height: 800, seed: 20260906 });
     </svg>
   </WorkGallery>
   <noscript>
-    <ul class="mx-auto max-w-content px-4">
-      {
-        projects.map((project) => (
-          <li>
-            <a href={project.href}>{project.title} ↗</a>
-            <p>{project.summary}</p>
-          </li>
-        ))
+    <style is:inline>
+      #work .work-gallery {
+        display: none;
       }
-    </ul>
+    </style>
+    <div class="@container mx-auto max-w-content px-4">
+      <h2 class="type-overline mb-6">Selected work</h2>
+      <ul class="flex flex-col gap-6">
+        {
+          workProjects.map((project, index) => (
+            <li class="index-row">
+              <span class="type-overline leading-6" aria-hidden="true">
+                {String(index + 1).padStart(2, '0')}
+              </span>
+              <div>
+                <a href={project.href} class="underline underline-offset-4">
+                  {project.title}
+                </a>
+                <p>{project.caption}</p>
+              </div>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
   </noscript>
 </section>

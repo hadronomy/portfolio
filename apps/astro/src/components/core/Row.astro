@@ -2,25 +2,30 @@
 interface Props {
   href: string;
   external?: boolean;
+  preview?: string;
 }
 
-const { href, external = false } = Astro.props;
+const { href, external = false, preview } = Astro.props;
 ---
 
-{/*
+{
+  /*
   A list row whose hover fill runs the full width of the viewport while its
   content stays inside the column: a full-width node with only the inner
   block constrained, which is why the fill is square-edged — rounding it
   would put corners in the middle of a bleed.
-*/}
+*/
+}
 <a
   href={href}
-  class="group block w-full transition-colors hover:bg-surface"
+  data-cursor={preview ? 'preview' : undefined}
+  data-cursor-src={preview}
+  class="group block w-full hover:bg-surface focus-visible:bg-surface focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground motion-safe:transition-colors motion-safe:duration-100 focus-visible:transition-none"
   rel={external ? 'me noreferrer' : undefined}
   target={external ? '_blank' : undefined}
 >
   <span
-    class="mx-auto flex w-full max-w-content items-center gap-3 px-4 py-3 tablet:py-2"
+    class="@container mx-auto flex min-h-11 w-full max-w-content flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3 tablet:py-2"
   >
     <slot />
   </span>

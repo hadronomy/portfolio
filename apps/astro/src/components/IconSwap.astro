@@ -8,7 +8,8 @@ interface Props {
 const { state = 'a', class: className } = Astro.props;
 ---
 
-{/*
+{
+  /*
   Two icons in one grid cell, cross-fading with blur and scale — the
   transitions.dev icon swap. Both stay in the DOM, so the slot never changes
   size mid-swap and nothing around it reflows.
@@ -23,7 +24,8 @@ const { state = 'a', class: className } = Astro.props;
   never reach an icon passed in. Owning the wrapper is what keeps the
   transition working without a `:global` escape hatch, and it leaves callers
   free to pass any icon they like.
-*/}
+*/
+}
 <span class:list={['t-icon-swap', className]} data-state={state}>
   <span class="t-icon" data-icon="a"><slot name="a" /></span>
   <span class="t-icon" data-icon="b"><slot name="b" /></span>
@@ -71,6 +73,11 @@ const { state = 'a', class: className } = Astro.props;
     opacity: 0;
     filter: blur(var(--icon-swap-blur));
     transform: scale(var(--icon-swap-start-scale));
+  }
+
+  .t-icon-swap[data-instant] .t-icon,
+  :global(:focus-visible) .t-icon-swap .t-icon {
+    transition: none;
   }
 
   @media (prefers-reduced-motion: reduce) {

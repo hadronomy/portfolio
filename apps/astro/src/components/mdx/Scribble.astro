@@ -1,0 +1,38 @@
+---
+import { inkStyle, type Pen } from '~/components/mdx/ink';
+import { type DividerKind, dividers } from '~/components/mdx/marks';
+
+interface Props {
+  color?: Pen;
+  kind?: DividerKind;
+}
+
+const { color = 'sky', kind = 'loop' } = Astro.props;
+if (!Object.hasOwn(dividers, kind)) {
+  throw new Error(`Unknown Scribble kind "${kind}". Choose ${Object.keys(dividers).join(', ')}.`);
+}
+---
+
+<div class="scribble" role="separator" style={inkStyle(color)}>
+  <svg viewBox="0 0 96 40" fill="none" aria-hidden="true">
+    <path
+      d={dividers[kind]}
+      stroke="currentColor"
+      stroke-width="2"
+      stroke-linecap="round"
+      stroke-linejoin="round"></path>
+  </svg>
+</div>
+
+<style>
+  .scribble {
+    margin: 2.5rem auto;
+    color: var(--pen);
+    width: 5.5rem;
+    max-width: 100%;
+  }
+  svg {
+    display: block;
+    width: 100%;
+  }
+</style>

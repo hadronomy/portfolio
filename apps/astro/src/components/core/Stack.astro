@@ -1,32 +1,37 @@
 ---
+import '~/styles/index-row.css';
+import { IconChevronDown } from '@tabler/icons-react';
+import '~/styles/section-action.css';
 import Overline from '~/components/core/Overline.astro';
 import Section from '~/components/core/Section.astro';
 import Sticker from '~/components/core/Sticker.astro';
-import { stack } from '~/lib/profile';
-
-/*
-  TODO(later): this row shows ten of twenty-four. Redesign it to carry the
-  full stack at the same density before adding entries here — widening this
-  row is what makes it look like a checklist.
-*/
+import { engineeringSkills, stack } from '~/lib/profile';
 ---
 
-<Section id="stack">
-  <Overline>Stack</Overline>
+<Section id="stack" class="@container">
+  <div class="stack-heading">
+    <Overline as="h2">Stack</Overline>
+    <details>
+      <summary class="section-action">
+        <span>All skills<IconChevronDown size={16} stroke={1.85} aria-hidden="true" /></span>
+      </summary>
+      <dl class="@container type-body-sm">
+        {
+          engineeringSkills.map((group) => (
+            <div class="index-row">
+              <dt>{group.label}</dt>
+              <dd>{group.items.join(', ')}</dd>
+            </div>
+          ))
+        }
+      </dl>
+    </details>
+  </div>
 
-  {/*
-    The row is `space-between` across the full column with a gap as a
-    minimum, not a packed left-aligned run — first mark flush left, last
-    flush right. Wrapping is off there; on phones ten marks cannot fit that
-    way, so wrapping comes back below the tablet breakpoint rather than
-    overflowing.
-  */}
-  <ul
-    class="flex flex-wrap items-center justify-start gap-2.5 tablet:flex-nowrap tablet:justify-between"
-  >
+  <ul class="stickers">
     {
       stack.map((tool) => (
-        <li class="group relative size-10 shrink-0">
+        <li class="group relative size-[40px] shrink-0">
           {/*
             Bare marks on a die-cut, no tile — the weight comes from each
             brand's artwork filling its box, not from a surface behind it.
@@ -50,9 +55,82 @@ import { stack } from '~/lib/profile';
             label={tool.name}
             uid={tool.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}
           />
-
         </li>
       ))
     }
   </ul>
 </Section>
+
+<style>
+  .stack-heading {
+    display: grid;
+    align-items: start;
+    --quiet: color-mix(in srgb, hsl(var(--foreground)) 70%, hsl(var(--background)));
+  }
+  .stack-heading > :global(h2),
+  details {
+    grid-area: 1/1;
+  }
+  dl {
+    overflow-wrap: anywhere;
+    padding-top: 0.5rem;
+    text-wrap: pretty;
+    line-height: 1.6;
+    letter-spacing: 0;
+  }
+
+  dl div + div {
+    margin-top: 12px;
+  }
+  dt {
+    padding-inline-end: 1rem;
+    font-weight: 500;
+  }
+  dd {
+    color: var(--quiet);
+  }
+  @container (width < 32rem) {
+    .index-row {
+      grid-template-columns: minmax(0, 1fr);
+      padding-inline-start: var(--keyline);
+    }
+  }
+  .stickers {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, 40px);
+    justify-content: space-between;
+    gap: 14px 10px;
+  }
+  .stickers li:first-child {
+    --label-anchor: 0%;
+  }
+  .stickers li:last-child {
+    --label-anchor: 100%;
+  }
+  @container (240px <= width < 490px) {
+    .stickers li:nth-child(5n + 1) {
+      --label-anchor: 0%;
+    }
+    .stickers li:nth-child(5n) {
+      --label-anchor: 100%;
+    }
+    .stickers {
+      grid-template-columns: repeat(5, 40px);
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (interpolate-size: allow-keywords) {
+      details:not(:has(:focus-visible))::details-content {
+        interpolate-size: allow-keywords;
+        height: 0;
+        overflow: clip;
+        transition:
+          height 210ms cubic-bezier(0.23, 1, 0.32, 1),
+          content-visibility 210ms allow-discrete;
+      }
+      details[open]:not(:has(:focus-visible))::details-content {
+        height: auto;
+      }
+    }
+  }
+</style>

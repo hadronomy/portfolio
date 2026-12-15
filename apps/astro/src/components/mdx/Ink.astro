@@ -1,0 +1,73 @@
+---
+import { inkStyle, type Pen, type Stroke } from '~/components/mdx/ink';
+
+interface Props {
+  kind?: Stroke;
+  color?: Pen;
+}
+
+const defaults = {
+  highlight: 'lemon',
+  wash: 'mint',
+  low: 'sky',
+  underline: 'rose',
+  circle: 'sky',
+  text: 'mint',
+} as const;
+const { kind = 'highlight', color = defaults[kind] ?? 'lemon' } = Astro.props;
+const Tag = ['highlight', 'wash', 'low'].includes(kind) ? 'mark' : 'span';
+---
+
+<Tag data-ink={kind} style={inkStyle(color, kind)}><slot /></Tag>
+
+<style>
+  [data-ink] {
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+    background-repeat: no-repeat;
+  }
+  [data-ink='text'] {
+    color: var(--pen);
+    font-weight: 580;
+  }
+  mark[data-ink] {
+    color: hsl(var(--foreground));
+    font-weight: 545;
+    padding: 0.14em 0.28em;
+    margin-inline: -0.19em;
+    background: var(--stroke) center / 100% 100% no-repeat;
+  }
+  mark[data-ink='highlight'] {
+    color: #17171b;
+  }
+  mark[data-ink='highlight'] :global(*) {
+    color: inherit;
+  }
+  mark[data-ink='low'] {
+    background-position: 0 141%;
+    background-size: 100% 67%;
+  }
+  [data-ink='underline'] {
+    background-image: var(--stroke);
+    background-size: 100% 0.53em;
+    background-position: center bottom;
+    padding-bottom: 0.38em;
+    color: hsl(var(--foreground));
+  }
+  [data-ink='circle'] {
+    background-image: var(--stroke);
+    background-size: 100% 100%;
+    padding: 0.36em 0.5em 0.4em;
+    margin-inline: -0.12em;
+    color: hsl(var(--foreground));
+    font-weight: 550;
+  }
+  @media print, (forced-colors: active) {
+    [data-ink]:not([data-ink='text']) {
+      background: none;
+      color: inherit;
+      text-decoration: underline;
+      text-underline-offset: 0.16em;
+    }
+  }
+</style>

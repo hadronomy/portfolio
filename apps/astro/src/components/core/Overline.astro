@@ -1,12 +1,20 @@
 ---
 interface Props {
+  as?: 'p' | 'h2';
   class?: string;
 }
 
-const { class: className } = Astro.props;
+const { as: Tag = 'p', class: className }: Props = Astro.props;
 ---
 
-{/* The section kicker, and the only place the design uses mono. */}
-<p class:list={['type-overline text-muted-foreground', className]}>
+<Tag class:list={['type-overline', Tag === 'p' && 'text-muted-foreground', className]}>
   <slot />
-</p>
+</Tag>
+
+<style>
+  h2 {
+    width: fit-content;
+    line-height: 1.5rem;
+    color: color-mix(in srgb, hsl(var(--foreground)) 70%, hsl(var(--background)));
+  }
+</style>

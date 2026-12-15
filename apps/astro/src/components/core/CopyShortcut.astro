@@ -3,56 +3,101 @@ import { Icon } from 'astro-icon/components';
 import { profile } from '~/lib/profile';
 ---
 
-{/*
-  Toast lives in the DOM from the start and animates opacity+transform only, so
-  it never gates content on script and screen readers announce it politely.
-*/}
 <div
   id="copy-toast"
   data-email={profile.email}
   role="status"
-  aria-live="polite"
-  class="pointer-events-none fixed inset-x-0 bottom-8 z-50 flex justify-center px-4 opacity-0 transition-[opacity,transform] duration-200 ease-out translate-y-2 data-[visible]:translate-y-0 data-[visible]:opacity-100"
+  class="pointer-events-none fixed inset-x-4 bottom-8 z-50 flex justify-center"
 >
   <p
-    class="type-body-sm flex items-center gap-1.5 rounded-[8px] bg-inset px-2 py-1.5 text-foreground"
+    class="type-body-sm flex items-center gap-1.5 rounded-[8px] bg-inset px-3 py-2 text-foreground"
   >
-    <Icon name="tabler:check" class="size-4 shrink-0" />
-    Copied {profile.email}
+    <Icon name="tabler:check" class="size-4 shrink-0" aria-hidden="true" />
+    <span></span>
   </p>
 </div>
+
+<style>
+  #copy-toast {
+    opacity: 0;
+  }
+  #copy-toast[data-visible] {
+    opacity: 1;
+  }
+  #copy-toast:not([data-copied]) :global(svg) {
+    display: none;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    #copy-toast[data-pointer] {
+      transition:
+        opacity 140ms ease,
+        transform 180ms cubic-bezier(0.23, 1, 0.32, 1);
+    }
+    #copy-toast[data-pointer]:not([data-visible]) {
+      transform: translateY(6px);
+    }
+  }
+</style>
 
 <script>
   import { getHotkeyManager } from '@tanstack/hotkeys';
 
-  // Registered once for the whole visit: the module runs on the first page
-  // and stays across client-side navigations, while the toast it flashes is
-  // looked up anew, since every page brings its own.
+  import { play } from '~/lib/sound';
+  import { writeClipboard } from '~/lib/clipboard';
+
   let hideTimer: number | undefined;
 
-  const flash = () => {
+  function report(copied: boolean, pointer: boolean) {
     const toast = document.getElementById('copy-toast');
-    if (!toast) return;
+    const email = toast?.dataset.email;
+    const message = toast?.querySelector('span');
+    if (!toast || !email || !message) return;
 
-    toast.dataset.visible = '';
     window.clearTimeout(hideTimer);
-    hideTimer = window.setTimeout(() => delete toast.dataset.visible, 2000);
+    toast.toggleAttribute('data-pointer', pointer);
+    toast.toggleAttribute('data-copied', copied);
+    message.textContent = copied ? `Copied ${email}` : `Could not copy ${email}`;
+    toast.dataset.visible = '';
+    if (copied) document.dispatchEvent(new CustomEvent('email-copied'));
+    hideTimer = window.setTimeout(() => {
+      delete toast.dataset.visible;
+    }, 2000);
+  }
 
-    // The toast is pinned to the bottom of the window, and the shortcut is
-    // offered at the top next to the avatar. Anything up there that wants to
-    // acknowledge the copy listens for this rather than watching the toast.
-    document.dispatchEvent(new CustomEvent('email-copied'));
-  };
+  document.addEventListener('copy-result', (event) => {
+    if (
+      !(event instanceof CustomEvent) ||
+      !(event.target instanceof Element) ||
+      event.target.id !== 'copy-email'
+    )
+      return;
+    report(event.detail.copied, event.detail.pointer);
+  });
 
-  // A bare C only: ⌘C stays the browser's copy, and a field keeps its typing.
+  // The keyboard shortcut also works on pages without the Contact section.
+  async function copyEmail() {
+    const button = document.getElementById('copy-email');
+    if (button) return button.click();
+    const toast = document.getElementById('copy-toast');
+    const email = toast?.dataset.email;
+    if (!email) return;
+    const copied = await writeClipboard(email);
+    if (!toast.isConnected) return;
+    if (copied) play('confirm');
+    report(copied, false);
+  }
+
+  document.addEventListener('click', (event) => {
+    if (event.target instanceof Element && event.target.closest('[data-copy-email]')) {
+      void copyEmail();
+    }
+  });
+
   getHotkeyManager().register(
     'C',
     () => {
-      // Never fire while the visitor is selecting text to copy.
-      if (window.getSelection()?.toString()) return;
-      const email = document.getElementById('copy-toast')?.dataset.email;
-      if (email) navigator.clipboard.writeText(email).then(flash, () => {});
+      if (!window.getSelection()?.toString()) void copyEmail();
     },
-    { preventDefault: false },
+    { preventDefault: false }
   );
 </script>

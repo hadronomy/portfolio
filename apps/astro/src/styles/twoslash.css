@@ -1,37 +1,16 @@
-/*
-  @shikijs/twoslash's rich renderer, with its chrome driven by this project's
-  design tokens instead of the hexes it ships. One block covers both themes
-  now that the values resolve through the palette.
-
-  The diagnostic colours are the exception and stay hard-coded: the palette is
-  achromatic on purpose, but an error that reads as ordinary grey text is not a
-  design decision, it is a broken affordance.
-*/
 :root {
   --twoslash-border-color: hsl(var(--border));
-  --twoslash-underline-color: hsl(var(--muted-foreground) / 0.4);
-  --twoslash-highlighted-border: #c37d0d50;
-  --twoslash-highlighted-bg: #c37d0d20;
-  /*
-    The page background, not a surface: the card floats over a block already
-    filled with `inset`, so it has to move away from that value in whichever
-    direction the theme allows — lighter in light, darker in dark.
-  */
-  --twoslash-popup-bg: hsl(var(--background));
-  --twoslash-popup-color: hsl(var(--foreground));
-  /* One short directional cast, not a halo around the whole card. */
-  --twoslash-popup-shadow: 0 4px 10px -4px hsl(0 0% 0% / 0.3);
-  --twoslash-docs-color: hsl(var(--muted-foreground));
-  --twoslash-docs-font: var(--font-sans);
-  --twoslash-code-font: var(--font-mono);
-  --twoslash-code-font-size: 0.92em;
+  --twoslash-highlighted-border: #7496d350;
+  --twoslash-highlighted-bg: #7496d320;
+  --twoslash-popup-bg: light-dark(white, #252525);
+  --twoslash-popup-shadow: 0 5px 16px -6px hsl(0 0% 0% / 0.32);
   --twoslash-matched-color: hsl(var(--foreground));
   --twoslash-unmatched-color: hsl(var(--muted-foreground));
   --twoslash-cursor-color: hsl(var(--muted-foreground));
   --twoslash-error-color: #d45656;
   --twoslash-error-bg: #d4565620;
-  --twoslash-warn-color: #c37d0d;
-  --twoslash-warn-bg: #c37d0d20;
+  --twoslash-warn-color: light-dark(#735900, #e0cc7d);
+  --twoslash-warn-bg: #b69f3520;
   --twoslash-tag-color: #3772cf;
   --twoslash-tag-bg: #3772cf20;
   --twoslash-tag-warn-color: var(--twoslash-warn-color);
@@ -40,120 +19,237 @@
   --twoslash-tag-annotate-bg: #1ba67320;
 }
 
-/* Respect people's wishes to not have animations */
-@media (prefers-reduced-motion: reduce) {
-  .twoslash * {
-    transition: none !important;
+code-sample .twoslash-popup-arrow,
+code-sample .twoslash-meta-line + .line:last-child:empty,
+code-sample
+  :is(.twoslash-hover, .twoslash-error-hover)
+  > .twoslash-popup-container:not(:popover-open) {
+  display: none;
+}
+
+code-sample [aria-describedby] {
+  cursor: help;
+  border-radius: 3px;
+  -webkit-tap-highlight-color: transparent;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  code-sample [aria-describedby]:hover {
+    background: light-dark(#3973bd10, #80b4fc14);
+  }
+}
+code-sample [data-inspecting],
+code-sample .type-query-name {
+  --mark: light-dark(#3973bd1a, #80b4fc24);
+  border-radius: 3px;
+  background: var(--mark);
+  box-shadow: 0 0 0 2px var(--mark);
+}
+code-sample [aria-describedby]:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+code-sample .twoslash-popup-container {
+  user-select: none;
+  text-indent: 0;
+  font: 400 0.8125rem/1.55 var(--font-mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+code-sample .twoslash-popup-code {
+  display: block;
+  font: inherit;
+  white-space: inherit;
+}
+.article code-sample .twoslash-popup-container pre {
+  font: inherit;
+}
+
+code-sample .twoslash-popup-container[popover] {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  padding: 0;
+  width: max-content;
+  max-width: min(316px, 100vw - 24px);
+  max-height: none;
+  overflow: visible;
+  border: none;
+  border-radius: 11px;
+  background: var(--twoslash-popup-bg);
+  box-shadow:
+    inset 0 1px hsl(0 0% 100% / 0.06),
+    0 0 0 1px var(--twoslash-border-color),
+    0 2px 4px hsl(0 0% 0% / 0.07),
+    var(--twoslash-popup-shadow);
+  cursor: default;
+  transform-origin: var(--anchor-x) bottom;
+  opacity: 0;
+  transform: scale(0.97);
+  pointer-events: none;
+
+  &[data-side='bottom'] {
+    transform-origin: var(--anchor-x) top;
+  }
+  &[data-side='right'] {
+    transform-origin: left var(--anchor-y);
+  }
+  &:popover-open[data-side]:not([data-leaving]) {
+    opacity: 1;
+    transform: none;
+    pointer-events: auto;
+  }
+
+  /* Keep the pointer over the hint even on a slow move across the gap. */
+  &:is([data-side='top'], [data-side='bottom'])::before {
+    content: '';
+    position: absolute;
+    top: calc(100% - 1px);
+    left: clamp(4px, var(--anchor-x) - 9px, 100% - 22px);
+    width: 18px;
+    height: 7px;
+    background: inherit;
+    clip-path: path('M0 0H18C13 0 11 7 9 7C7 7 5 0 0 0Z');
+  }
+  &:is([data-side='top'], [data-side='bottom'])::after {
+    content: '';
+    position: absolute;
+    inset: 100% 0 auto;
+    height: 11px;
+  }
+  &[data-side='bottom']::before {
+    top: auto;
+    bottom: calc(100% - 1px);
+    transform: rotate(180deg);
+  }
+  &[data-side='bottom']::after {
+    inset: auto 0 100%;
+  }
+}
+code-sample .type-hint-body {
+  display: block;
+  max-height: var(--available-height, calc(100dvh - 24px));
+  overflow: auto;
+  padding: 10px 12px;
+  border-radius: inherit;
+}
+code-sample .type-hint-body .twoslash-popup-code {
+  font-size: 0.75rem;
+  line-height: 1.65;
+}
+code-sample .twoslash-popup-docs {
+  font: 400 0.8125rem/1.48 var(--font-sans);
+  margin-top: 7px;
+  letter-spacing: -0.01em;
+  color: light-dark(#484848, #d0d0d0);
+  text-wrap: pretty;
+  white-space: normal;
+}
+code-sample .twoslash-popup-docs-tag,
+code-sample .twoslash-popup-docs-tag-value:has(.type-parameter) {
+  display: flex;
+  gap: 9px;
+  align-items: baseline;
+}
+code-sample .twoslash-popup-docs-tag + .twoslash-popup-docs-tag {
+  margin-top: 5px;
+}
+.article
+  .code-block
+  .twoslash-popup-docs-tag
+  :is(.twoslash-popup-docs-tag-value, .twoslash-popup-docs-tag-name) {
+  --shiki-light: #595959;
+  --shiki-dark: #b6b6b6;
+}
+code-sample .twoslash-popup-docs-tag:has(.type-parameter) .twoslash-popup-docs-tag-name {
+  display: none;
+}
+code-sample :is(.type-parameter, .twoslash-popup-docs-tag-name) {
+  color: var(--ink);
+  font-family: var(--font-mono);
+}
+@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
+  code-sample .twoslash-popup-container[popover]:not([data-instant]) {
+    --duration: 90ms;
+    --ease: cubic-bezier(0.23, 1, 0.32, 1);
+    transition:
+      transform var(--duration) var(--ease),
+      opacity var(--duration) var(--ease);
+
+    &:popover-open:not([data-leaving]) {
+      --duration: 125ms;
+    }
+    @starting-style {
+      &:popover-open[data-side]:not([data-leaving]) {
+        opacity: 0;
+        transform: scale(0.97);
+      }
+    }
   }
 }
 
-/* ===== Hover Info ===== */
-.twoslash:hover .twoslash-hover {
-  border-color: var(--twoslash-underline-color);
-}
-
-.twoslash .twoslash-hover {
-  border-bottom: 1px dotted transparent;
-  transition-timing-function: ease;
-  transition: border-color 0.3s;
-  position: relative;
-}
-
-.twoslash .twoslash-popup-container {
-  position: fixed;
-  opacity: 0;
-  display: inline-flex;
-  flex-direction: column;
-  transform: translateY(1.1em);
-  background: var(--twoslash-popup-bg);
-  color: var(--twoslash-popup-color);
-  border: 1px solid var(--twoslash-border-color);
-  transition: opacity 0.3s;
-  border-radius: 4px;
-  pointer-events: none;
-  z-index: 10;
-  user-select: none;
-  text-align: left;
-  box-shadow: var(--twoslash-popup-shadow);
-}
-
-.twoslash .twoslash-query-presisted .twoslash-popup-container {
-  z-index: 9;
-  transform: translateY(1.5em);
-}
-
-.twoslash .twoslash-hover:hover .twoslash-popup-container,
-.twoslash .twoslash-error-hover:hover .twoslash-popup-container,
-.twoslash .twoslash-query-presisted .twoslash-popup-container,
-.twoslash .twoslash-query-line .twoslash-popup-container {
-  opacity: 1;
-  pointer-events: auto;
-}
-
-.twoslash .twoslash-popup-container:hover {
-  user-select: auto;
-}
-
-.twoslash .twoslash-popup-arrow {
-  position: absolute;
-  top: -4px;
-  left: 1em;
-  border-top: 1px solid var(--twoslash-border-color);
-  border-right: 1px solid var(--twoslash-border-color);
-  background: var(--twoslash-popup-bg);
-  transform: rotate(-45deg);
-  width: 6px;
-  height: 6px;
-  pointer-events: none;
-}
-
-.twoslash .twoslash-popup-code,
-.twoslash .twoslash-popup-error,
-.twoslash .twoslash-popup-docs {
-  padding: 6px 8px !important;
-}
-
-.twoslash .twoslash-popup-code {
-  font-family: var(--twoslash-code-font);
-  font-size: var(--twoslash-code-font-size);
-}
-
-.twoslash .twoslash-popup-docs {
-  color: var(--twoslash-docs-color);
-  font-family: var(--twoslash-docs-font);
-  font-size: 0.8em;
-  border-top: 1px solid var(--twoslash-border-color);
-}
-
-.twoslash .twoslash-popup-error {
-  color: var(--twoslash-error-color);
-  background-color: var(--twoslash-error-bg);
-  font-family: var(--twoslash-docs-font);
-  font-size: 0.8em;
-}
-
-.twoslash .twoslash-popup-docs-tags {
+code-sample .twoslash-query-line {
   display: flex;
-  flex-direction: column;
-  font-family: var(--twoslash-docs-font);
+  align-items: baseline;
+  padding-inline: var(--indent) var(--gutter);
+  margin: 4px 0 2px;
+  white-space: normal;
+  user-select: none;
+}
+code-sample .twoslash-query-line::before {
+  content: '';
+  flex: 0 0 1.65ch;
+  height: 1.2em;
+  margin: 0 0.9ch 0 clamp(0px, var(--query-column) + 0.6ch, 100% - 25ch);
+  transform: translateY(-0.3em);
+  border: solid light-dark(#979faa, #67717d);
+  border-width: 0 0 1px 1px;
+  border-bottom-left-radius: 7px;
+}
+code-sample .type-query-name {
+  --mark: transparent;
+}
+code-sample .twoslash-query-line .twoslash-popup-container {
+  min-width: 0;
+}
+code-sample .twoslash-query-line .twoslash-popup-code {
+  font-size: 0.78125rem;
+  cursor: help;
+  border-radius: 4px;
+  -webkit-tap-highlight-color: transparent;
 }
 
-.twoslash .twoslash-popup-docs-tags,
-.twoslash .twoslash-popup-docs-tag-name {
-  margin-right: 0.5em;
+.article .code-block .twoslash-query-line .twoslash-popup-code span {
+  --shiki-light: var(--query-text, #5e6572) !important;
+  --shiki-dark: var(--query-text, #a4acb9) !important;
+}
+.article .code-block .twoslash-query-line .twoslash-popup-code span:last-child {
+  --shiki-light: #574485 !important;
+  --shiki-dark: #c1b6ed !important;
 }
 
-.twoslash .twoslash-popup-docs-tag-name {
-  font-family: var(--twoslash-code-font);
+code-sample .line:has(.type-query-name:focus) .type-query-name {
+  --mark: light-dark(#3973bd1a, #80b4fc24);
 }
-
-/* ===== Query Line ===== */
-.twoslash .twoslash-query-line .twoslash-popup-container {
-  position: relative;
-  margin-bottom: 1.4em;
-  transform: translateY(0.6em);
+code-sample .line:has(.type-query-name:focus) + .twoslash-query-line {
+  --query-text: var(--ink);
+  &::before {
+    border-color: var(--ink);
+  }
 }
-
+@media (hover: hover) and (pointer: fine) {
+  code-sample .line:has(.type-query-name:hover, + .twoslash-query-line .twoslash-popup-code:hover) {
+    & .type-query-name {
+      --mark: light-dark(#3973bd1a, #80b4fc24);
+    }
+    & + .twoslash-query-line {
+      --query-text: var(--ink);
+      &::before {
+        border-color: var(--ink);
+      }
+    }
+  }
+}
 /* ===== Error Line ===== */
 .twoslash .twoslash-error-line {
   position: relative;
@@ -179,12 +275,12 @@
 }
 
 .twoslash .twoslash-error.twoslash-error-level-warning {
-  background: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%206%203'%20enable-background%3D'new%200%200%206%203'%20height%3D'3'%20width%3D'6'%3E%3Cg%20fill%3D'%23c37d0d'%3E%3Cpolygon%20points%3D'5.5%2C0%202.5%2C3%201.1%2C3%204.1%2C0'%2F%3E%3Cpolygon%20points%3D'4%2C0%206%2C2%206%2C0.6%205.4%2C0'%2F%3E%3Cpolygon%20points%3D'0%2C2%201%2C3%202.4%2C3%200%2C0.6'%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E")
+  background: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%206%203'%20enable-background%3D'new%200%200%206%203'%20height%3D'3'%20width%3D'6'%3E%3Cg%20fill%3D'%23b69f35'%3E%3Cpolygon%20points%3D'5.5%2C0%202.5%2C3%201.1%2C3%204.1%2C0'%2F%3E%3Cpolygon%20points%3D'4%2C0%206%2C2%206%2C0.6%205.4%2C0'%2F%3E%3Cpolygon%20points%3D'0%2C2%201%2C3%202.4%2C3%200%2C0.6'%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E")
     repeat-x bottom left;
   padding-bottom: 2px;
 }
 
-/* ===== Completeions ===== */
+/* ===== Completions ===== */
 .twoslash .twoslash-completion-cursor {
   position: relative;
 }
@@ -299,12 +395,4 @@
   background-color: var(--twoslash-tag-annotate-bg);
   border-left: 3px solid var(--twoslash-tag-annotate-color);
   color: var(--twoslash-tag-annotate-color);
-}
-
-pre * code {
-  overflow-x: visible !important;
-}
-
-pre {
-  overflow-x: auto;
 }

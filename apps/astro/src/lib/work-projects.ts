@@ -1,12 +1,5 @@
 import type { WorkProject } from '~/lib/work';
 
-/**
- * The projects the gallery shows.
- *
- * Each one links to its project page, which links to the source or demo. Covers are either a
- * capture of the real thing or a shader that draws the project's own subject —
- * never stock artwork standing in for one.
- */
 export const workProjects = [
   {
     id: 'canary',
@@ -15,11 +8,14 @@ export const workProjects = [
     summary:
       'An agentic legal assistant for Spanish law. It parses BOE documents into navigable temporal fragments and retrieves them with poly-vector matryoshka embeddings.',
     year: '2026',
+    caption: 'Find the version of a Spanish law that applied on a given date.',
     cover: {
       src: '/work/canary.webp',
-      alt: "The Canary landing page: the headline 'The Agentic Legal Assistant' beside a dithered teal field.",
-      width: 1200,
-      height: 900,
+      film: '/work/canary.mp4',
+      still: '/work/canary-still.webp',
+      alt: 'The Canary title on rippling green pages gives way to the animated homepage.',
+      width: 1440,
+      height: 810,
     },
     href: '/work/canary/',
     sourceUrl: 'https://github.com/hadronomy/canary',
@@ -31,12 +27,14 @@ export const workProjects = [
     summary:
       'A private control plane for the hardware software still has to touch. Printers, scales, and scanners get managed enrollment and a local API that keeps working when the controller does not.',
     year: '2026',
+    caption: 'Keep printers, scales, and scanners running offline.',
     cover: {
       src: '/work/inari.webp',
-      alt: 'Cover art: devices on one side of a hatched trust boundary, the agent standing in its opening, holding work while the link to the controller is down.',
-      width: 1200,
-      height: 900,
-      shader: 'inari',
+      film: '/work/inari.mp4',
+      still: '/work/inari-still.webp',
+      alt: 'Rows of vermilion gates frame the Inari mark.',
+      width: 1440,
+      height: 810,
     },
     href: '/work/inari/',
     sourceUrl: 'https://github.com/hadronomy/inari',
@@ -48,15 +46,17 @@ export const workProjects = [
     summary:
       'A language and emulator for the Random Access Machine. Write a program, step the machine, and follow each instruction as it moves a value into a register.',
     year: '2025',
+    caption: 'Watch a Random Access Machine add two numbers step by step.',
     cover: {
       src: '/work/ram.webp',
-      alt: 'Cover art: a program listing mid-execution, the taken branch lit in the gutter beside the register file.',
-      width: 1200,
-      height: 900,
-      shader: 'ram',
+      film: '/work/ram.mp4',
+      still: '/work/ram-still.webp',
+      alt: 'An amber dot display spells RAM. The example program adds 13 and 21 and prints 34.',
+      width: 1440,
+      height: 810,
     },
     href: '/work/ram/',
-    sourceUrl: 'https://ram.hadronomy.com',
+    sourceUrl: 'https://github.com/hadronomy/ram',
   },
   {
     id: 'vrpt-swts',
@@ -65,14 +65,18 @@ export const workProjects = [
     summary:
       'A solver for waste collection routes with transshipment. Collection tours feed transfer stations, and transport vehicles carry the load on to the landfill.',
     year: '2025',
+    caption: 'Route waste through transfer stations to landfills.',
     cover: {
       src: '/work/routes.webp',
-      alt: 'Cover art: two collection tours crossing a district map to their transfer stations, with a loaded haul in flight to the landfill.',
-      width: 1200,
-      height: 900,
-      shader: 'routes',
+      film: '/work/routes.mp4',
+      still: '/work/routes-still.webp',
+      alt: 'A red collection route crosses a relief map and ends at a transfer station.',
+      width: 1440,
+      height: 810,
     },
     href: '/work/vrpt-swts/',
     sourceUrl: 'https://github.com/hadronomy/VRPT-SWTS',
   },
 ] as const satisfies readonly WorkProject[];
+
+export type ProjectId = (typeof workProjects)[number]['id'];

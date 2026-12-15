@@ -1,9 +1,8 @@
-import type { ShaderCoverId } from '~/lib/shader-covers';
-
 export interface WorkProject {
   readonly id: string;
   readonly title: string;
   readonly category: string;
+  readonly caption: string;
   readonly summary: string;
   readonly year: string;
   readonly cover: {
@@ -11,14 +10,30 @@ export interface WorkProject {
     readonly alt: string;
     readonly width: number;
     readonly height: number;
-    /**
-     * Names the shader that draws this cover live, for a project with no
-     * honest capture to show. `src` stays required and stays the poster frame
-     * of that same shader: it is what the markup ships, what a browser without
-     * WebGPU keeps, and what the cursor shows on hover.
-     */
-    readonly shader?: ShaderCoverId;
+    readonly film: string;
+    readonly still: string;
   };
   readonly href: `/${string}` | `https://${string}`;
   readonly sourceUrl: `https://${string}`;
 }
+
+export type WorkImage = {
+  width: number;
+  height: number;
+  src: string;
+  srcSet: string;
+  preview: string;
+};
+
+export type Film = {
+  title: string;
+  id: string;
+  alt: string;
+  src: string;
+  poster: WorkImage;
+};
+
+export type GalleryProject = Film &
+  Pick<WorkProject, 'caption' | 'href'> & {
+    print: WorkImage;
+  };

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readdir, readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { parseFrontmatter } from '@astrojs/markdown-remark';
 import sharp from 'sharp';
 
 const directory = fileURLToPath(new URL('../../dist/client/', import.meta.url));
@@ -156,6 +157,30 @@ for (const file of pages) {
         types.includes('Person') &&
         types.includes('WebSite'),
     );
+    const author = graph['@graph'].find((node) => node['@type'] === 'Person');
+    assert.ok(author.image, 'The profile needs a portrait');
+    await localResource(author.image);
+    const preload = links.find(
+      (link) =>
+        link.rel === 'preload' &&
+        link.as === 'image' &&
+        link.imagesrcset?.includes(new URL(author.image).pathname),
+    );
+    assert.ok(preload, 'Preload the portrait at the correct pixel density');
+    const portrait = [...html.matchAll(/<img\b[^>]*>/g)]
+      .map(([tag]) => attributes(tag))
+      .find((img) => img.srcset === preload.imagesrcset);
+    assert.ok(portrait, 'Portrait and preload candidates must match');
+    await localResource(portrait.src);
+    for (const candidate of portrait.srcset.split(',')) {
+      const [src, density] = candidate.trim().split(/\s+/);
+      const photo = await sharp(await localResource(src)).metadata();
+      assert.equal(
+        photo.width,
+        Number(portrait.width) * Number.parseFloat(density),
+      );
+      assert.equal(photo.height, photo.width);
+    }
   } else {
     assert.ok(
       types.includes('BreadcrumbList'),
@@ -218,10 +243,28 @@ assert.deepEqual(
 const robots = await readFile(path.join(directory, 'robots.txt'), 'utf8');
 assert.match(robots, /User-agent: \*\s+Allow: \//);
 assert.ok(robots.includes(`Sitemap: ${origin}/sitemap-index.xml`));
-assert.ok(
-  !(await readdir(path.join(directory, 'blog'))).includes('typography'),
-  'Draft specimen leaked into production',
-);
+const blog = new URL('../../src/content/blog/', import.meta.url);
+const feed = await readFile(path.join(directory, 'rss.xml'), 'utf8');
+for (const file of await readdir(blog)) {
+  if (!file.endsWith('.mdx')) continue;
+  const { frontmatter } = parseFrontmatter(
+    await readFile(new URL(file, blog), 'utf8'),
+  );
+  const published = frontmatter.state === 'published';
+  const slug = path.basename(file, '.mdx');
+  const url = `${origin}/blog/${slug}/`;
+  assert.equal(
+    pages.includes(path.join(directory, 'blog', slug, 'index.html')),
+    published,
+    `${file}: HTML disagrees with publication state`,
+  );
+  assert.equal(sitemapUrls.has(url), published, `${file}: wrong sitemap entry`);
+  assert.equal(
+    feed.includes(`<link>${url}</link>`),
+    published,
+    `${file}: wrong RSS entry`,
+  );
+}
 console.log(
   `SEO check passed: ${pages.length} HTML pages, ${indexable.size} indexable URLs, matching sitemap, valid JSON-LD, and reachable local links/images.`,
 );

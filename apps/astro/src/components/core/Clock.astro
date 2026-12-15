@@ -1,0 +1,125 @@
+---
+interface Props {
+  /** An IANA time zone, such as Atlantic/Canary. */
+  timeZone?: string;
+  label?: string;
+}
+
+const { timeZone = 'UTC', label = timeZone } = Astro.props;
+---
+
+<portfolio-clock data-zone={timeZone}>
+  <svg
+    aria-hidden="true"
+    viewBox="0 0 24 24"
+    width="17"
+    height="17"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="1.8"
+    stroke-linecap="round"
+  >
+    <circle cx="12" cy="12" r="9.5"></circle>
+    <path class="second" d="M12 14V4" stroke-width="1.25"></path>
+    <path d="M12 12V8" class="hour"></path>
+    <path d="M12 12V5.5" class="minute"></path>
+  </svg>
+  <time>--:--:<span>--</span></time>
+  <span>{label}</span>
+</portfolio-clock>
+
+<style>
+  portfolio-clock {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font: 400 12px/16px var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  path {
+    transform-origin: 12px 12px;
+  }
+  .second {
+    stroke: light-dark(#c84a1b, #ff975c);
+    transform: rotate(var(--second));
+    opacity: 0;
+  }
+  :global(.clock-trigger[aria-expanded='true']) .second {
+    opacity: 1;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    :global(.clock-trigger:hover) .second {
+      opacity: 1;
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .second {
+      transition: opacity 140ms ease;
+    }
+  }
+  .hour {
+    transform: rotate(var(--hour));
+  }
+  .minute {
+    transform: rotate(var(--minute));
+  }
+  time span {
+    display: inline-block;
+  }
+  time {
+    color: color-mix(in srgb, currentColor 74%, hsl(var(--foreground)));
+    min-width: 8ch;
+  }
+  @media (scripting: none) {
+    portfolio-clock {
+      display: none;
+    }
+  }
+</style>
+
+<script>
+  class PortfolioClock extends HTMLElement {
+    private timer?: number;
+
+    connectedCallback() {
+      const time = this.querySelector('time')!;
+      const seconds = time.querySelector('span')!;
+      const hours = time.firstChild!;
+      const motion = window.matchMedia('(prefers-reduced-motion: no-preference)');
+      const formatter = new Intl.DateTimeFormat('en-GB', {
+        timeZone: this.dataset.zone,
+        timeStyle: 'medium',
+        hourCycle: 'h23',
+      });
+
+      const tick = () => {
+        const now = new Date();
+        const value = formatter.format(now);
+        const [hour, minute] = value.split(':').map(Number);
+        time.dateTime = now.toISOString();
+        const prefix = value.slice(0, 6);
+        if (hours.textContent !== prefix) hours.textContent = prefix;
+        seconds.textContent = value.slice(6);
+        if (motion.matches && this.matches(':hover')) {
+          seconds.animate([{ transform: 'translateY(-2px)' }, { transform: 'translateY(0)' }], {
+            duration: 180,
+            easing: 'cubic-bezier(.23,1,.32,1)',
+          });
+        }
+        this.style.setProperty('--second', `${now.getSeconds() * 6}deg`);
+        this.style.setProperty('--hour', `${(hour % 12) * 30 + minute / 2}deg`);
+        this.style.setProperty('--minute', `${minute * 6}deg`);
+        // Align the next update with the wall clock, including after a sleeping tab resumes.
+        this.timer = window.setTimeout(tick, 1000 - now.getMilliseconds());
+      };
+      tick();
+    }
+
+    disconnectedCallback() {
+      window.clearTimeout(this.timer);
+    }
+  }
+
+  customElements.define('portfolio-clock', PortfolioClock);
+</script>

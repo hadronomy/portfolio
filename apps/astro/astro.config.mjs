@@ -3,9 +3,8 @@ import mdx from '@astrojs/mdx';
 import node from '@astrojs/node';
 import react from '@astrojs/react';
 import vercel from '@astrojs/vercel';
-import { rendererRich, transformerTwoslash } from '@shikijs/twoslash';
+import { transformerTwoslash } from '@shikijs/twoslash';
 import tailwindcss from '@tailwindcss/vite';
-import { wgslVitePlugin } from '@vgpu/wgsl/loader-vite';
 import { defineConfig } from 'astro/config';
 import icon from 'astro-icon';
 import {
@@ -17,8 +16,10 @@ import rehypeKatex from 'rehype-katex';
 import remarkGemoji from 'remark-gemoji';
 import remarkMath from 'remark-math';
 import preserveDirectives from 'rollup-preserve-directives';
+import portrait from './integrations/portrait.mjs';
 import startIntegration from './integrations/start.mjs';
 
+import { articleTwoslash } from './plugins/article-twoslash.mjs';
 import { rehypeMarkCodeBlocks } from './plugins/rehype-mark-code-blocks.mjs';
 import { seoSitemap } from './plugins/seo-sitemap.mjs';
 import { SITE_URL } from './src/consts';
@@ -52,21 +53,37 @@ export default defineConfig({
               light: 'catppuccin-latte',
               dark: 'catppuccin-mocha',
             },
-            // fumadocs ships a per-language logo for its own React code block to
-            // consume. Nothing renders it here, and the palette is achromatic, so
-            // a brand-coloured mark would be the only hue on the page.
+            colorReplacements: {
+              '#fe640b': '#326368',
+              '#fab387': '#a0d4da',
+              '#df8e1d': '#4c4f69',
+              '#f9e2af': '#d7e0ed',
+              '#7c7f93': '#606474',
+              '#179299': '#15696d',
+              '#40a02b': '#337422',
+              '#ea76cb': '#9b4884',
+              '#e64553': '#58435c',
+              '#eba0ac': '#e3d8e6',
+              '#cba6f7': '#c1b6ed',
+              '#8839ef': '#634a96',
+              '#1e66f5': '#285fa5',
+            },
             icon: false,
             // Passing this key replaces fumadocs' defaults rather than extending
             // them, so the notation transformers are re-listed here.
             transformers: [
               ...rehypeCodeDefaultOptions.transformers,
+              {
+                name: 'article:code',
+                pre(node) {
+                  node.properties['data-language'] = this.options.lang;
+                  node.properties['data-lines'] = this.lines.length;
+                },
+              },
               // Only blocks tagged ```ts twoslash pay the type-checking cost.
               transformerTwoslash({
                 explicitTrigger: true,
-                // A `^?` query is meant to be read without hovering. The default
-                // renders it as a floating card injected mid-line, which splits
-                // the code around it; `line` gives it a row of its own.
-                renderer: rendererRich({ queryRendering: 'line' }),
+                renderer: articleTwoslash,
               }),
             ],
           },
@@ -76,6 +93,7 @@ export default defineConfig({
     }),
   },
   integrations: [
+    portrait(),
     startIntegration(),
     // MDX probes components by calling them. Let React claim components with hooks first.
     react(),
@@ -88,13 +106,21 @@ export default defineConfig({
     icon(),
   ],
   vite: {
-    // Shader covers resolve their WGSL imports before vgpu loads them.
-    plugins: [
-      tailwindcss(),
-      preserveDirectives(),
-      wgslVitePlugin({ minify: true }),
-    ],
-    optimizeDeps: { exclude: ['takumi-pdf', 'takumi-js'] },
+    // Astro check and build optimize a smaller module graph. Keep them from
+    // replacing dependencies that the running dev server still serves.
+    cacheDir: `node_modules/.vite/astro-${process.env.NODE_ENV}`,
+    plugins: [tailwindcss(), preserveDirectives()],
+    optimizeDeps: {
+      // Vite's client scan skips scripts inside .astro files. Discover these
+      // imports before the first page loads so the toolbar keeps its URL.
+      include: [
+        '@nanostores/persistent',
+        '@tanstack/hotkeys',
+        'motion',
+        'astro/virtual-modules/transitions-*.js',
+      ],
+      exclude: ['takumi-pdf', 'takumi-js'],
+    },
     ssr: {
       // Start and the CV renderer load these modules at runtime, so this
       // package declares them as dependencies as well as SSR externals.

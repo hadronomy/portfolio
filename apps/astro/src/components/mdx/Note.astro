@@ -1,0 +1,174 @@
+---
+import '@fontsource-variable/caveat';
+import { inkStyle, type Pen } from '~/components/mdx/ink';
+import { type NoteKind, noteMarks } from '~/components/mdx/marks';
+
+interface Props {
+  text: string;
+  color?: Pen;
+  kind?: NoteKind;
+}
+
+const { text, color = 'sky', kind = 'loop' } = Astro.props;
+if (!Object.hasOwn(noteMarks, kind)) {
+  throw new Error(`Unknown Note kind "${kind}". Choose ${Object.keys(noteMarks).join(', ')}.`);
+}
+const mark = noteMarks[kind];
+const boxes = {
+  pointer: '0 0 66 40',
+  side: '0 0 20 80',
+  accent: '0 0 32 32',
+  underline: '0 0 128 14',
+};
+---
+
+<div class="annotated" style={inkStyle(color)}>
+  <div class="passage"><slot /></div>
+  <aside role="note" data-mark={mark.layout}>
+    <svg
+      viewBox={boxes[mark.layout]}
+      preserveAspectRatio={mark.layout === 'side' ? 'none' : undefined}
+      aria-hidden="true"
+    >
+      <path d={mark.path}></path>
+    </svg>
+    {
+      mark.layout === 'side' && (
+        <svg class="below" viewBox="0 0 154 20" aria-hidden="true">
+          <path d={mark.below} />
+        </svg>
+      )
+    }
+    <span>{text}</span>
+  </aside>
+</div>
+
+<style>
+  .annotated {
+    display: grid;
+    gap: 0.5rem;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .passage > :global(* + *) {
+    margin-top: 1.25rem;
+  }
+  aside {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.5rem;
+    margin-inline: 1rem;
+    max-width: 24rem;
+    min-width: 0;
+    font:
+      545 1.375rem/1.08 'Caveat Variable',
+      cursive;
+    color: var(--pen);
+    letter-spacing: 0;
+    text-wrap: pretty;
+  }
+  aside span {
+    transform: rotate(-2deg);
+    min-width: 0;
+  }
+  svg {
+    display: block;
+    flex: none;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 2.2;
+    width: 1.625rem;
+  }
+  [data-mark='pointer'] svg {
+    width: 2.75rem;
+    transform: scaleX(-1);
+  }
+  [data-mark='side'],
+  [data-mark='underline'] {
+    flex-direction: column;
+    align-items: center;
+    gap: 0.25rem;
+    max-width: 19rem;
+    margin-inline: auto;
+    text-align: center;
+    text-wrap: balance;
+  }
+  [data-mark='side'] svg {
+    display: none;
+  }
+  [data-mark='side'] .below {
+    display: block;
+    width: min(100%, 10rem);
+  }
+  [data-mark='underline'] {
+    width: fit-content;
+    gap: 0;
+  }
+  [data-mark='underline'] svg {
+    order: 1;
+    width: 82%;
+    max-width: 9rem;
+  }
+  @container essay (min-width: calc(608px + 27rem)) {
+    .annotated {
+      grid-template-columns: 11rem minmax(0, 1fr);
+      gap: 1.25rem;
+      margin-left: -12.25rem;
+    }
+    .passage {
+      grid-area: 1 / 2;
+    }
+    aside {
+      grid-area: 1 / 1;
+      margin-inline: 0;
+      text-wrap: balance;
+      text-align: right;
+    }
+    aside span {
+      transform: rotate(-4deg);
+    }
+    [data-mark='pointer'] {
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 0.125rem;
+    }
+    [data-mark='pointer'] span {
+      margin-right: 2rem;
+    }
+    [data-mark='pointer'] svg {
+      width: 3.5rem;
+      transform: translateY(0.25rem);
+      stroke-width: 2;
+    }
+    [data-mark='side'],
+    [data-mark='accent'] {
+      flex-direction: row-reverse;
+      justify-content: flex-start;
+      gap: 0.625rem;
+      margin-inline: 0;
+      text-align: right;
+    }
+    [data-mark='side'] svg {
+      display: block;
+      width: 1.125rem;
+      align-self: stretch;
+      min-height: 3rem;
+    }
+    [data-mark='side'] path {
+      vector-effect: non-scaling-stroke;
+      stroke-width: 1.8;
+    }
+    [data-mark='side'] .below {
+      display: none;
+    }
+    [data-mark='accent'] svg {
+      transform: translateY(-0.25rem);
+    }
+    [data-mark='underline'] {
+      align-self: center;
+      justify-self: end;
+      margin-inline: 0 0.5rem;
+    }
+  }
+</style>

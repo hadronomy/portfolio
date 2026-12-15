@@ -1,92 +1,113 @@
 ---
 import { Icon } from 'astro-icon/components';
+import Clock from '~/components/core/Clock.astro';
+import HeaderSound from '~/components/react/SoundToggle';
 import ThemeToggle from '~/components/ThemeToggle.astro';
+import TimeComparison from '~/components/react/clock/TimeComparison';
 import { profile } from '~/lib/profile';
 
 interface Props {
-  /** Where the up-arrow leads. Set on pages below the root. */
   back?: string;
 }
 
 const { back } = Astro.props;
 ---
 
-{/*
-  The toggle sits in this row rather than pinned to the viewport corner, where
-  it would land on top of the clock once the column stops being centred.
-
-  Post pages swap the establishment line for a back link and drop the rest of
-  the row. The clock goes with it, but the toggle stays: a post is the page
-  most likely to be opened from a shared link, and stranding that visitor in
-  the wrong theme with no way out is not a trade worth making.
-*/}
-<header
-  class="mx-auto flex w-full max-w-content items-center justify-between gap-4 px-4 py-6"
->
-  {
-    back ? (
-      <a
-        href={back}
-        class="type-overline group flex items-center gap-2 text-muted-foreground transition-colors hover:text-foreground"
-      >
-        <Icon
-          name="tabler:corner-down-left"
-          class="size-3.5 transition-transform group-hover:-translate-x-0.5"
-        />
-        Back
-      </a>
-    ) : (
-      <p class="type-overline text-muted-foreground">
-        Est. {profile.established}
-      </p>
-    )
-  }
-
-  <div class="flex items-center gap-3">
+<header class="mx-auto w-full max-w-content px-4">
+  <div class="masthead">
     {
-      !back && (
-        <p class="type-overline flex items-center gap-1.5 text-muted-foreground">
-          <Icon name="tabler:clock" class="size-3.5" />
-          {/* Rendered at full width up front so the row never reflows on hydrate. */}
-          <time id="utc-clock" datetime="" class="tabular-nums">
-            --:--:-- UTC
-          </time>
-        </p>
+      back ? (
+        <a href={back}>
+          <Icon name="tabler:arrow-left" width="17" height="17" aria-hidden="true" />
+          Back
+        </a>
+      ) : (
+        <p class="type-overline">Est. {profile.established}</p>
       )
     }
-
-    <ThemeToggle class="size-7" />
+    <TimeComparison client:load>
+      <Clock />
+    </TimeComparison>
+    <div class="switches">
+      <HeaderSound client:load transition:persist />
+      <ThemeToggle />
+    </div>
   </div>
 </header>
 
-<script>
-  const pad = (n: number) => String(n).padStart(2, '0');
-
-  const tick = () => {
-    const el = document.getElementById('utc-clock');
-    if (!el) return false;
-
-    const now = new Date();
-    const h = now.getUTCHours();
-    const m = now.getUTCMinutes();
-    const s = now.getUTCSeconds();
-
-    // The hour renders unpadded (8:29:56); minutes and seconds are padded.
-    el.textContent = `${h}:${pad(m)}:${pad(s)} UTC`;
-    el.setAttribute('datetime', now.toISOString());
-    return true;
-  };
-
-  let timer: number | undefined;
-
-  const start = () => {
-    window.clearInterval(timer);
-    if (tick()) timer = window.setInterval(tick, 1000);
-  };
-
-  start();
-  document.addEventListener('astro:page-load', start);
-  document.addEventListener('astro:before-swap', () =>
-    window.clearInterval(timer),
-  );
-</script>
+<style>
+  .masthead {
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+    align-items: center;
+    gap: 12px;
+    padding-block: 20px 28px;
+    color: light-dark(hsl(0 0% 40%), hsl(0 0% 62%));
+  }
+  .switches {
+    display: flex;
+    align-items: center;
+    margin-inline-end: -10px;
+  }
+  .masthead :global(.sound-toggle) {
+    border-radius: 50%;
+  }
+  .masthead :global(.sound-toggle:focus-visible) {
+    outline: 2px solid currentColor;
+    outline-offset: -5px;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .masthead :global(.sound-toggle:hover) {
+      color: hsl(var(--foreground));
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .masthead :global(.sound-toggle) {
+      transition: transform 110ms ease-out;
+    }
+    .masthead :global(.sound-toggle:active:not(:focus-visible)) {
+      transform: scale(0.97);
+    }
+  }
+  @media (width < 20rem) {
+    .masthead :global(portfolio-clock > span) {
+      display: none;
+    }
+  }
+  a {
+    display: inline-flex;
+    align-items: center;
+    justify-self: start;
+    gap: 5px;
+    min-height: 44px;
+    margin-inline: -10px 0;
+    padding-inline: 7px 10px;
+    border-radius: 8px;
+    font: 475 14px/20px var(--font-sans);
+    letter-spacing: -0.01em;
+    -webkit-tap-highlight-color: transparent;
+  }
+  a:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: -3px;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    a:hover {
+      color: hsl(var(--foreground));
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    a,
+    a :global(svg) {
+      transition: transform 120ms cubic-bezier(0.23, 1, 0.32, 1);
+    }
+    a:active:not(:focus-visible) {
+      transform: scale(0.97);
+    }
+    @media (hover: hover) and (pointer: fine) {
+      a:hover :global(svg) {
+        transform: translateX(-2px);
+      }
+    }
+  }
+</style>

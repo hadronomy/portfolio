@@ -13,7 +13,7 @@ interface Props {
   printCV?: boolean;
   title?: string;
   description?: string;
-  /** Renders the header as a back link to this path instead of the clock row. */
+  /** Replaces the establishment year with a link to the parent page. */
   back?: string;
   /** Social card image. Defaults to the site-wide one inside Metadata. */
   image?: { src: string; width: number; height: number; alt: string };
@@ -50,10 +50,11 @@ const {
       {noindex}
       {structuredData}
     />
+    <slot name="head" />
   </head>
 
   <body
-    class="min-h-screen bg-background font-sans text-foreground selection:bg-foreground selection:text-background"
+    class="flex min-h-dvh flex-col bg-transparent font-sans text-foreground selection:bg-foreground selection:text-background print:block print:min-h-0"
   >
     {
       /* One centred column, no chrome — navigation lives in the page itself
@@ -61,7 +62,7 @@ const {
     }
     <Header {back} />
 
-    <main class="relative isolate z-0 flex w-full flex-col gap-10 pb-8">
+    <main class="relative isolate z-0 flex w-full grow flex-col gap-10 pb-8">
       <slot />
     </main>
 
@@ -71,6 +72,24 @@ const {
     <ScrollBlur edge="bottom" />
 
     <CopyShortcut />
+
+    <script>
+      import { play } from '~/lib/sound';
+
+      document.addEventListener('astro:before-preparation', ({ from, to, sourceElement }) => {
+        if (!sourceElement || from.pathname === to.pathname) return;
+        if (sourceElement.closest('.masthead')) play('close');
+        else if (sourceElement.closest('.tags')) play('select');
+        else if (to.pathname.startsWith('/blog/')) play('turn');
+        else if (to.pathname.startsWith('/work/')) play('next');
+      });
+
+      document.addEventListener('click', (event) => {
+        if (event.defaultPrevented || !(event.target instanceof Element)) return;
+        const summary = event.target.closest('summary');
+        if (summary) play(summary.closest('details')?.open ? 'close' : 'open');
+      });
+    </script>
 
     {
       /*
@@ -85,7 +104,7 @@ const {
       follower's position, so it does not re-enter from wherever it last was.
     */
     }
-    <Cursor client:idle transition:persist />
+    <Cursor client:idle transition:persist transition:persist-props />
     {printCV && <PrintCV />}
   </body>
 </html>

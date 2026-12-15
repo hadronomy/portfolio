@@ -1,4 +1,5 @@
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from '~/consts';
+import { portrait } from '~/lib/portrait.server';
 import { profile, socials } from '~/lib/profile';
 
 export type StructuredData = Record<string, unknown>;
@@ -14,15 +15,17 @@ export function pageUrl(path: string): string {
   return url.href;
 }
 
+const authorImage = portrait.srcSet.values.at(-1)?.url ?? portrait.src;
+
 export const person = {
   '@type': 'Person',
   '@id': `${SITE_URL}/#person`,
   name: profile.name,
   alternateName: 'hadronomy',
   url: pageUrl('/'),
-  image: profile.avatar,
+  image: new URL(authorImage, SITE_URL).href,
   jobTitle: profile.role,
-  description: profile.intro,
+  description: profile.intro.join(' '),
   sameAs: socials.map(({ href }) => href),
 };
 

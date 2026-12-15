@@ -50,8 +50,7 @@ const css = `
   .project:first-of-type { margin-top: 0; }
   .project h3 { font-family: 'Space Grotesk'; font-size: 13px; }
   .project p { font-size: 12.5px; color: #55524c; margin-top: 3px; }
-  .project a { display: flex; justify-content: space-between; align-items: baseline; }
-  .arrow { color: #0033df; font-family: 'DM Sans'; font-size: 14px; font-weight: 400; }
+  .project a { color: #0033df; }
   .category { font-family: 'Geist Mono'; font-size: 9px; letter-spacing: 1px; color: #59564f; margin-bottom: 10px; }
   .skill-group + .skill-group { margin-top: 18px; }
   .keys { display: flex; flex-wrap: wrap; gap: 7px 6px; margin-bottom: 23px; }
@@ -155,12 +154,7 @@ function CVDocument({ locale }: { locale: Locale }) {
               {cvProjects.map((project) => (
                 <div className="project" key={project.name}>
                   <h3>
-                    <a href={project.url}>
-                      {project.name}
-                      <span className="arrow" aria-hidden="true">
-                        ↗
-                      </span>
-                    </a>
+                    <a href={project.url}>{project.name}</a>
                   </h3>
                   <p>{copy.projectDescriptions[project.id]}</p>
                 </div>

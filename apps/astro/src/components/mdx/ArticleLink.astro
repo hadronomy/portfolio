@@ -1,0 +1,78 @@
+---
+import { Icon } from 'astro-icon/components';
+import type { HTMLAttributes } from 'astro/types';
+import type { z } from 'astro/zod';
+import { linkAssets } from '~/lib/link-preview.server';
+import { linkDestination } from '~/components/mdx/link-destination';
+import { articleLink, typographyAttributes } from '~/components/mdx/typography';
+
+type Props = Omit<HTMLAttributes<'a'>, 'color'> &
+  z.infer<typeof articleLink> & {
+    preview?: string | false;
+    favicon?: string | false;
+  };
+
+const { kind, color, preview, favicon, style, ...anchor } = Astro.props;
+const back = 'data-footnote-backref' in anchor;
+const prose = !back && !('data-footnote-ref' in anchor) && !!anchor.href;
+const destination = prose && anchor.href ? linkDestination(anchor.href, Astro.url) : undefined;
+if (favicon && (!favicon.startsWith('/') || favicon.startsWith('//') || favicon.includes('\\'))) {
+  throw new Error('Use a local path such as /icons/site.svg for the favicon.');
+}
+const link = articleLink.parse({
+  kind: kind ?? (destination?.external ? 'favicon' : undefined),
+  color,
+});
+const assets =
+  destination?.external && Astro.isPrerendered && preview !== false
+    ? await linkAssets(destination.href, {
+        image: preview === undefined,
+        icon: link.kind === 'favicon' && favicon === undefined,
+      })
+    : undefined;
+const image = preview ?? assets?.preview;
+const mark = favicon ?? assets?.favicon;
+const ink = typographyAttributes({ link }).style;
+const styles =
+  typeof style === 'string' && ink
+    ? `${style};--link-ink:${ink['--link-ink']};--link-stroke:${ink['--link-stroke']}`
+    : typeof style === 'object'
+      ? { ...style, ...ink }
+      : (ink ?? style);
+---
+
+<a
+  {...anchor}
+  data-prose-link={prose || undefined}
+  data-link={link.kind}
+  data-ink={color ? true : undefined}
+  data-destination={destination?.label}
+  data-cursor={destination?.external ? 'preview' : undefined}
+  data-cursor-src={destination?.external && image ? image : undefined}
+  style={styles}
+  >{
+    prose && (
+      <span class="link-mark" aria-hidden="true">
+        {link.kind === 'favicon' ? (
+          mark ? (
+            <span class="site-icon" style={{ backgroundImage: `url(${JSON.stringify(mark)})` }} />
+          ) : (
+            <Icon name="tabler:world" />
+          )
+        ) : (
+          <Icon name="tabler:link" />
+        )}
+      </span>
+    )
+  }{
+    back ? (
+      <Icon name="tabler:corner-left-up" width="16" height="16" aria-hidden="true" />
+    ) : prose ? (
+      <span class="link-label">
+        <slot />
+      </span>
+    ) : (
+      <slot />
+    )
+  }</a
+>

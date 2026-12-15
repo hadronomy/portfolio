@@ -1,0 +1,113 @@
+.section-action {
+  --action-ease: cubic-bezier(0.23, 1, 0.32, 1);
+  display: flex;
+  align-items: center;
+  width: fit-content;
+  min-height: 44px;
+  padding-inline: 8px 5px;
+  margin-block: min(0px, calc(0.75rem - 22px));
+  margin-inline: auto -8px;
+  border-radius: 5px;
+  font-size: 0.8125rem;
+  font-weight: 425;
+  letter-spacing: -0.01em;
+  line-height: 1.5rem;
+  color: light-dark(hsl(0 0% 43%), hsl(var(--muted-foreground)));
+  list-style: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.section-action::-webkit-details-marker {
+  display: none;
+}
+
+/* Keep the expanded list below the entire 44px target. */
+summary.section-action {
+  margin-block-end: 0;
+}
+
+.section-action > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.section-action svg {
+  flex-shrink: 0;
+  width: 1rem;
+  height: 1rem;
+}
+
+.section-action .tabler-icon-download {
+  translate: 0 -1.5px;
+}
+
+summary.section-action > span {
+  gap: 3px;
+}
+
+summary.section-action svg {
+  translate: 1px 0.5px;
+}
+
+summary.section-action path {
+  vector-effect: non-scaling-stroke;
+  stroke-width: 1.35px;
+  transform-origin: center;
+}
+
+.section-action:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 1px;
+}
+
+.section-action:is(:active, :focus-visible, [data-landing]) {
+  color: hsl(var(--foreground));
+}
+
+details[open] > .section-action path {
+  transform: scaleY(-1);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .section-action:hover {
+    color: hsl(var(--foreground));
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .section-action > span {
+    transition: transform 100ms ease-out;
+  }
+
+  .section-action:active:not(:focus-visible) > span {
+    transform: scale(0.97);
+  }
+
+  /* Tabler draws the tray first, then the two strokes of the arrow. */
+  .section-action .tabler-icon-download path {
+    transform-origin: center;
+    transition: transform 220ms var(--action-ease);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .section-action:hover .tabler-icon-download path:not(:first-child) {
+      transform: translateY(-1.5px);
+    }
+  }
+
+  .section-action:is(:active, [data-landing]) .tabler-icon-download path:not(:first-child) {
+    transform: translateY(3px);
+    transition: transform 100ms ease-out;
+  }
+
+  .section-action:is(:active, [data-landing]) .tabler-icon-download path:first-child {
+    transform: translateY(1px) scaleX(1.12);
+    transition: transform 100ms ease-out;
+  }
+
+  summary.section-action:not(:focus-visible) path {
+    transition: transform 210ms var(--action-ease);
+  }
+}

@@ -1,0 +1,38 @@
+---
+import Provision from '~/components/react/work/examples/Provision';
+import Receipt from '~/components/react/work/examples/Receipt';
+import Registers from '~/components/react/work/examples/Registers';
+import Route from '~/components/react/work/examples/Route';
+import { shortest } from '~/lib/route-tour';
+import { terrainContours } from '~/lib/terrain';
+import { prepareScans } from '~/lib/work-images.server';
+import type { ProjectId } from '~/lib/work-projects';
+
+interface Props {
+  id: ProjectId;
+}
+
+const { id } = Astro.props;
+const nearViewport = { rootMargin: '480px' };
+---
+
+{id === 'canary' && <Provision scans={await prepareScans()} client:visible={nearViewport} />}
+{id === 'inari' && <Receipt client:visible={nearViewport} />}
+{id === 'ram' && <Registers client:visible={nearViewport} />}
+{
+  id === 'vrpt-swts' && (
+    <Route optimal={shortest()} client:visible={nearViewport}>
+      <svg class="map-terrain" viewBox="0 0 476 280" aria-hidden="true">
+        {terrainContours({
+          width: 476,
+          height: 280,
+          seed: 20260906,
+          resolution: 48,
+          levels: 13,
+        }).map((line) => (
+          <path d={line.d} />
+        ))}
+      </svg>
+    </Route>
+  )
+}

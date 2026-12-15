@@ -1,4 +1,5 @@
 import type { Status } from '~/lib/status';
+import type { ProjectId } from '~/lib/work-projects';
 
 const engineeringRole = 'Product Engineer / Full-Stack Engineer';
 
@@ -26,31 +27,11 @@ export const profile = {
    * each one says and how it appears is in `~/lib/status`.
    */
   status: 'available' satisfies Status,
-  /*
-    GitHub's avatar host directly. The `github.com/<user>.png` address
-    redirects here, which costs the first paint a second connection and a
-    round trip; this host also serves the picture at any size through `s`.
-  */
-  avatar: 'https://avatars.githubusercontent.com/u/17086478?v=4',
-  intro:
-    'I build web applications, product interfaces, and the systems behind them, with a particular interest in agentic AI. Most of my work is open source. Based in the Canary Islands, Spain, I am available for projects with teams across Europe.',
+  intro: [
+    'I build web applications, product interfaces, and the systems behind them, with a particular interest in agentic AI. Most of my work is open source.',
+    'Based in the Canary Islands, Spain, I am available for projects with teams across Europe.',
+  ],
 } as const;
-
-export type ExperienceEntry = {
-  period?: string;
-  role: string;
-  engagement?: string;
-  description: string;
-  highlights?: readonly string[];
-  organisation?: {
-    name: string;
-    /** Icon set name for astro-icon, or `ull` for the university mark. */
-    mark: string;
-    url?: string;
-    /** Screenshot of `url` shown in the cursor on hover. */
-    preview?: string;
-  };
-};
 
 export const engineeringExperience = {
   role: engineeringRole,
@@ -63,7 +44,7 @@ export const engineeringExperience = {
     'Create RAM language tooling and emulation, and implement vehicle-routing algorithms with transshipment in VRPT-SWTS.',
     'Build signature and movie recommendation tools. Mentor peer developers in software architecture.',
   ],
-} satisfies ExperienceEntry;
+} as const;
 
 export const engineeringSkills = [
   {
@@ -113,31 +94,63 @@ export const engineeringSkills = [
   items: readonly string[];
 }[];
 
-export const experience: ExperienceEntry[] = [
-  engineeringExperience,
+const github = 'https://github.com/hadronomy';
+
+export type ExperienceLink =
+  | { project: ProjectId }
+  | {
+      name: string;
+      url: string;
+      mark: 'ull' | 'github';
+      preview: string;
+    };
+
+type ExperienceEntry = {
+  since?: number;
+  branch?: boolean;
+  role: string;
+  description: readonly (string | ExperienceLink)[];
+};
+
+export const experience: readonly ExperienceEntry[] = [
   {
-    period: '2021 — NOW',
-    role: 'B.S. Computer Engineering',
-    description:
-      'Algorithms, software architecture and distributed systems. Led student project teams and competed in algorithm contests.',
-    organisation: {
-      name: 'Universidad de La Laguna',
-      mark: 'ull',
-      url: 'https://www.ull.es',
-      preview: '/previews/ull.webp',
-    },
+    role: 'Independent product engineer',
+    description: [
+      'I started working independently before university. Today I build',
+      { project: 'canary' },
+      'for legal research and',
+      { project: 'inari' },
+      'for devices that work offline.',
+    ],
   },
   {
-    period: '2014 — NOW',
+    since: 2021,
+    branch: true,
+    role: 'B.S. in Computer Engineering',
+    description: [
+      'I’ve led student teams at',
+      {
+        name: 'Universidad de La Laguna',
+        mark: 'ull',
+        url: 'https://www.ull.es',
+        preview: '/previews/ull.webp',
+      },
+      'and competed in programming contests.',
+    ],
+  },
+  {
+    since: 2014,
     role: 'Open source',
-    description:
-      'Autographa, Canary, a RAM machine language and emulator, and solvers for vehicle routing with transshipments.',
-    organisation: {
-      name: 'GitHub',
-      mark: 'simple-icons:github',
-      url: 'https://github.com/hadronomy',
-      preview: '/previews/github.webp',
-    },
+    description: [
+      'My work on',
+      {
+        name: 'GitHub',
+        mark: 'github',
+        url: github,
+        preview: '/previews/github.webp',
+      },
+      'includes animated signatures, a RAM emulator and route planning software.',
+    ],
   },
 ];
 
@@ -197,7 +210,7 @@ export const socials: Social[] = [
   {
     label: 'GitHub',
     handle: '@hadronomy',
-    href: 'https://github.com/hadronomy',
+    href: github,
     icon: 'simple-icons:github',
   },
   {
