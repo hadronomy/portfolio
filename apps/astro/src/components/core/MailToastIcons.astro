@@ -1,0 +1,54 @@
+---
+import { Icon } from 'astro-icon/components';
+---
+
+<span class="letter" data-toast-icon="mail-check">
+  <Icon name="tabler:mail" size={22} is:inline />
+  <Icon name="tabler:check" class="stamp" size={14} is:inline />
+</span>
+
+<span data-toast-icon="mail-error" hidden>
+  <Icon name="tabler:mail-exclamation" size={25} is:inline />
+</span>
+
+<style>
+  [data-toast-icon='mail-error']:not([hidden]) {
+    display: block;
+    transform: rotate(-7deg);
+  }
+  .letter:not([hidden]) {
+    position: relative;
+    display: block;
+    transform: rotate(-6deg);
+  }
+  .letter :global(svg:first-child) {
+    mask-image: radial-gradient(circle at 87% 81%, transparent 6px, black 6.5px);
+  }
+  .letter :global(.stamp) {
+    position: absolute;
+    bottom: -3px;
+    right: -4px;
+    transform: rotate(6deg);
+  }
+  .letter :global(.stamp path) {
+    stroke-width: 2.7;
+    stroke-dasharray: 22;
+    stroke-dashoffset: 0;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    :global(site-toaster:not([data-instant])) .letter {
+      transition: transform 230ms cubic-bezier(0.23, 1, 0.32, 1);
+    }
+    @starting-style {
+      :global(site-toaster:not([data-instant])) .letter:not([hidden]) {
+        transform: translateY(2px) rotate(5deg);
+      }
+      :global(site-toaster:not([data-instant])) .letter :global(.stamp path) {
+        stroke-dashoffset: 22;
+      }
+    }
+    :global(site-toaster:not([data-instant])) .letter :global(.stamp path) {
+      transition: stroke-dashoffset 160ms ease-out 45ms;
+    }
+  }
+</style>

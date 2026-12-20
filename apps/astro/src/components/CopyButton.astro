@@ -82,66 +82,11 @@ if ((value === undefined) === (from === undefined)) {
 </style>
 
 <script>
-  import { play } from '~/lib/sound';
-  import { writeClipboard } from '~/lib/clipboard';
+  import { copyFromButton } from '~/components/copy-button';
 
-  /** Reset timers, per button, so a second click cannot cut the first short. */
-  const timers = new WeakMap<HTMLElement, number>();
-
-  const textFor = (button: HTMLElement): string | null => {
-    const literal = button.dataset.copyValue;
-    if (literal !== undefined) return literal;
-
-    const selector = button.dataset.copyFrom;
-    const source = selector ? button.parentElement?.querySelector(selector) : null;
-    if (!source) return null;
-
-    /*
-      Read from a clone, because `strip` exists to drop things that are inside
-      the source but are not part of what the reader means to copy — a code
-      block's type popups sit in the markup between the tokens, so their text
-      would otherwise land in the middle of every copied line.
-    */
-    const clone = source.cloneNode(true) as HTMLElement;
-    const strip = button.dataset.copyStrip;
-    if (strip) for (const noise of clone.querySelectorAll(strip)) noise.remove();
-
-    return clone.textContent ?? '';
-  };
-
-  document.addEventListener('click', async (event) => {
-    const button = (event.target as Element | null)?.closest<HTMLElement>('[data-copy]');
-    if (!button) return;
-
-    const text = textFor(button);
-    if (text === null) return;
-
-    const copied = await writeClipboard(text);
-    if (!button.isConnected) return;
-    if (copied) play('confirm');
-
-    window.clearTimeout(timers.get(button));
-    const swap = button.querySelector<HTMLElement>('.t-icon-swap');
-    const reset = () => {
-      if (swap) swap.dataset.state = 'a';
-      button.setAttribute('aria-label', button.dataset.copyLabel ?? 'Copy');
-      timers.delete(button);
-    };
-
-    if (swap) swap.toggleAttribute('data-instant', event.detail === 0);
-    if (copied) {
-      if (swap) swap.dataset.state = 'b';
-      button.setAttribute('aria-label', button.dataset.copiedLabel ?? 'Copied');
-      timers.set(button, window.setTimeout(reset, Number(button.dataset.copyReset)));
-    } else {
-      reset();
-    }
-
-    button.dispatchEvent(
-      new CustomEvent('copy-result', {
-        bubbles: true,
-        detail: { copied, pointer: event.detail > 0 },
-      })
-    );
+  document.addEventListener('click', (event) => {
+    if (!(event.target instanceof Element)) return;
+    const button = event.target.closest<HTMLElement>('[data-copy]');
+    if (button) void copyFromButton(button, event.detail > 0);
   });
 </script>

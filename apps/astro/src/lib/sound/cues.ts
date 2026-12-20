@@ -51,7 +51,42 @@ function slide(direction: -1 | 1): Layer[] {
   ];
 }
 
+// A short impact carries the gesture. The softer second note carries the result.
+const noticeCues = {
+  success: [
+    knock(420, 0.041, 0, 0.042),
+    brush(2200, 0.068, 0, 0.035, 0.002),
+    note(587, 0.031, 0.006, 0.088),
+    note(880, 0.027, 0.046, 0.115),
+    note(1764, 0.004, 0.046, 0.032),
+  ],
+  error: [
+    knock(405, 0.033, 0, 0.051),
+    note(440, 0.026, 0, 0.086),
+    brush(1020, 0.079, 0.058, 0.047),
+    knock(316, 0.021, 0.059, 0.047),
+    note(294, 0.024, 0.061, 0.117),
+  ],
+  info: [
+    knock(452, 0.04, 0, 0.052),
+    note(587, 0.023, 0.012, 0.09),
+    brush(1500, 0.085, 0, 0.041, 0.002),
+  ],
+  action: [
+    knock(557, 0.045, 0, 0.042),
+    note(740, 0.025, 0.006, 0.08),
+    brush(2520, 0.065, 0, 0.037, 0.002),
+  ],
+  dismiss: [
+    brush(1650, 0.054, 0, 0.075, 0.009),
+    brush(750, 0.09, 0.009, 0.083, 0.012),
+    knock(310, 0.034, 0.005, 0.053),
+    knock(212, 0.015, 0.045, 0.045),
+  ],
+} satisfies Record<string, Layer[]>;
+
 export const cues = {
+  ...noticeCues,
   enable: [
     knock(392),
     note(587, 0.047, 0.012, 0.108),

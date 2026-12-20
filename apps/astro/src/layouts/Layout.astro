@@ -1,11 +1,13 @@
 ---
 import CopyShortcut from '~/components/core/CopyShortcut.astro';
 import Header from '~/components/core/Header.astro';
+import MailToastIcons from '~/components/core/MailToastIcons.astro';
 import PrintCV from '~/components/core/PrintCV.astro';
 import ScrollBlur from '~/components/core/ScrollBlur.astro';
 import Signature from '~/components/core/Signature.astro';
 import Metadata from '~/components/Metadata.astro';
 import Cursor from '~/components/react/Cursor';
+import Toaster from '~/components/Toaster.astro';
 import { SITE_DESCRIPTION, SITE_TITLE } from '~/consts';
 import type { StructuredData } from '~/lib/seo';
 
@@ -71,6 +73,7 @@ const {
     <ScrollBlur edge="top" />
     <ScrollBlur edge="bottom" />
 
+    <Toaster><MailToastIcons /></Toaster>
     <CopyShortcut />
 
     <script>

@@ -1,0 +1,337 @@
+---
+import { Icon } from 'astro-icon/components';
+import { penColor } from '~/components/mdx/ink';
+---
+
+<site-toaster style={{ '--info': penColor('sky'), '--success': penColor('mint'), '--error': penColor('poppy') }}>
+  <span class="sr-only" role="status" aria-atomic="true"></span>
+  <button class="expand" type="button" aria-label="Expand notifications" hidden></button>
+  <template>
+    <div class="card">
+      <div class="notice">
+        <div class="mark" aria-hidden="true">
+          <span data-toast-icon="info"><Icon name="tabler:info-circle" size={19} is:inline /></span>
+          <span data-toast-icon="success"><Icon name="tabler:circle-check" size={19} is:inline /></span>
+          <span data-toast-icon="error"><Icon name="tabler:alert-circle" size={19} is:inline /></span>
+          <slot />
+        </div>
+        <div class="copy">
+          <span class="message"></span>
+          <span class="detail"></span>
+          <input hidden readonly type="text" spellcheck="false" />
+        </div>
+        <button hidden type="button" class="action"><span></span></button>
+        <button hidden type="button" class="dismiss" aria-label="Dismiss notification">
+          <Icon name="tabler:x" size={16} aria-hidden="true" is:inline />
+        </button>
+      </div>
+    </div>
+  </template>
+</site-toaster>
+
+<style>
+  site-toaster {
+    position: fixed;
+    inset-inline: 1rem;
+    bottom: calc(1.125rem + env(safe-area-inset-bottom, 0px));
+    z-index: 50;
+    display: flex;
+    justify-content: center;
+    pointer-events: none;
+    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    --settle: 280ms var(--ease-out);
+    --paper: light-dark(hsl(var(--canvas)), hsl(var(--inset)));
+    --secondary-text: light-dark(#595959, #c3c3c3);
+  }
+  .card,
+  .expand {
+    position: absolute;
+    bottom: 0;
+    max-width: 100%;
+    --radius: 14px;
+    border-radius: var(--radius);
+  }
+  .expand {
+    pointer-events: auto;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .card {
+    width: max-content;
+    --lift: 0px;
+    transform: translateY(var(--lift));
+  }
+  .card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    /* Keep the corners round when a narrow toast expands to match its neighbors. */
+    border-radius: calc(var(--radius) / var(--paper-x, 1)) /
+      calc(var(--radius) / var(--paper-y, 1));
+    transform-origin: bottom;
+    transform: scale(var(--paper-x, 1), var(--paper-y, 1));
+    background: var(--paper);
+    box-shadow:
+      inset 0 1px 0 light-dark(transparent, rgb(255 255 255 / 0.07)),
+      0 0 0 1px light-dark(rgb(0 0 0 / 0.08), rgb(255 255 255 / 0.08)),
+      0 2px 4px rgb(0 0 0 / 0.08),
+      0 7px 20px light-dark(rgb(0 0 0 / 0.12), rgb(0 0 0 / 0.32));
+  }
+  .notice {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 11px 16px 11px 13px;
+    min-width: 0;
+    max-width: 100%;
+    translate: calc(-1 * var(--spread, 0px)) 0;
+    color: hsl(var(--foreground));
+    font-size: 0.875rem;
+    font-weight: 510;
+    line-height: 1.4;
+    letter-spacing: -0.012em;
+  }
+  .card[data-behind] .notice {
+    opacity: 0;
+    translate: 0 -4px;
+  }
+  .card[data-exiting] {
+    opacity: 0;
+    transform: translateY(calc(var(--lift) + 6px));
+  }
+  .card[data-exiting='uncover'] {
+    transform: translateY(min(60%, 28px));
+  }
+  .card[data-exiting='uncover'] .notice,
+  .card[data-exiting='row'] .notice {
+    opacity: 0;
+  }
+  .card[data-exiting='replace'] {
+    transform: translateY(calc(var(--lift) - 8px));
+  }
+  .card[data-behind]::before {
+    background: color-mix(in srgb, var(--paper) 94%, hsl(var(--foreground)));
+  }
+  [data-persistent] .notice {
+    gap: 9px;
+    padding: 6px 6px 6px 13px;
+  }
+  .card[data-persistent]:not([inert]) :is(button, input) {
+    pointer-events: auto;
+  }
+  .mark {
+    flex: none;
+    color: var(--info);
+  }
+  [data-tone='success'] .mark {
+    color: var(--success);
+  }
+  [data-tone='error'] .mark {
+    color: var(--error);
+  }
+  .copy {
+    display: flex;
+    align-items: baseline;
+    gap: 0 7px;
+    flex-wrap: wrap;
+    min-width: 0;
+    max-width: 32rem;
+    overflow-wrap: anywhere;
+  }
+  .detail,
+  input {
+    color: var(--secondary-text);
+    font-weight: 400;
+  }
+  [data-letter] .notice {
+    gap: 13px;
+    padding: 12px 18px 12px 15px;
+  }
+  .card[data-letter] {
+    --radius: 12px;
+  }
+  .card[data-letter]::before {
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.05),
+      0 0 0 1px light-dark(rgb(0 0 0 / 0.08), rgb(255 255 255 / 0.08)),
+      0 1px 2px rgb(0 0 0 / 0.07),
+      0 4px 12px rgb(0 0 0 / 0.13);
+  }
+  [data-letter][data-persistent] .notice {
+    gap: 11px;
+    padding: 9px 5px 9px 15px;
+  }
+  [data-letter] .copy {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1px;
+  }
+  [data-letter] .message {
+    font-weight: 550;
+    letter-spacing: -0.02em;
+  }
+  [data-letter] .detail {
+    font-size: 0.8125rem;
+    text-wrap: pretty;
+  }
+  [data-letter] .mark :global(svg:only-child) {
+    width: 25px;
+    height: 25px;
+  }
+  [data-letter] .mark :global(svg:only-child :is(g, path)[stroke-width]) {
+    stroke-width: 1.7;
+  }
+  input:not([hidden]) {
+    max-width: 100%;
+    font-size: 0.8125rem;
+    letter-spacing: normal;
+    line-height: 1.5;
+    width: 12rem;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    border-radius: 3px;
+    cursor: text;
+    user-select: text;
+    -webkit-user-select: text;
+  }
+  .notice button:not([hidden]) {
+    display: grid;
+    flex: none;
+    place-items: center;
+    translate: calc(2 * var(--spread, 0px)) 0;
+    min-width: 44px;
+    min-height: 44px;
+    position: relative;
+    border-radius: 8px;
+    color: var(--secondary-text);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .notice .action:not([hidden]) {
+    max-width: 40%;
+    min-width: 44px;
+    margin-inline-end: -9px;
+    color: hsl(var(--foreground));
+    font-size: 0.8125rem;
+    font-weight: 550;
+    line-height: 1.3;
+    letter-spacing: -0.01em;
+    overflow-wrap: anywhere;
+  }
+  .action span {
+    padding: 6px 10px;
+    border-radius: 7px;
+    background: hsl(var(--foreground) / 0.08);
+  }
+  button:focus-visible,
+  input:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 1px;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .notice button:not([hidden]):hover {
+      color: hsl(var(--foreground));
+    }
+    .action:hover span {
+      background: hsl(var(--foreground) / 0.13);
+    }
+    .dismiss:hover::before {
+      content: '';
+      position: absolute;
+      inset: 8px;
+      border-radius: 8px;
+      background: hsl(var(--foreground) / 0.075);
+    }
+  }
+  /* Explicitly cancel running transitions when a shortcut interrupts the stack. */
+  site-toaster :global(*),
+  .card::before {
+    transition-property: none;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .card[data-stacked] {
+      --entry: min(100%, 56px);
+    }
+    site-toaster:not([data-instant]) .card {
+      transition:
+        transform var(--settle),
+        opacity 90ms ease-out;
+      @starting-style {
+        opacity: 0;
+        transform: translateY(var(--entry, 12px));
+      }
+    }
+    site-toaster:not([data-instant]) .card[data-exiting] {
+      transition-duration: 140ms, 95ms;
+    }
+    site-toaster:not([data-instant]) .card[data-exiting='uncover'] {
+      transition:
+        transform 170ms cubic-bezier(0.32, 0.72, 0, 1),
+        opacity 110ms ease-out 14ms;
+    }
+    site-toaster:not([data-instant]) [data-exiting='uncover'] .notice {
+      transition: opacity 72ms ease-out;
+    }
+    site-toaster:not([data-instant]) [data-exiting='row'] .notice {
+      transition: opacity 55ms ease-out;
+    }
+    site-toaster:not([data-instant]) .card[data-exiting='replace'] {
+      transition-duration: 130ms, 60ms;
+    }
+    site-toaster:not([data-instant]) .card::before {
+      --resize: 200ms var(--ease-out);
+      transition:
+        transform var(--resize),
+        border-radius var(--resize),
+        background-color 100ms ease-out;
+    }
+    /* Keep the paper under the outgoing text until it clears. */
+    site-toaster:not([data-instant]) .card[data-behind]::before {
+      --resize: 230ms var(--ease-out) 50ms;
+    }
+    site-toaster:not([data-instant]) .notice {
+      transition:
+        translate var(--settle),
+        opacity 105ms ease-out 52ms;
+    }
+    site-toaster:not([data-instant]) [data-behind] .notice {
+      transition:
+        translate var(--settle),
+        opacity 50ms ease-out;
+    }
+    site-toaster:not([data-instant]) [data-letter] .mark {
+      transition: transform 230ms var(--ease-out);
+      @starting-style {
+        transform: translateY(3px) rotate(12deg);
+      }
+    }
+    site-toaster:not([data-instant]) .notice button {
+      transition:
+        translate var(--settle),
+        transform 100ms ease-out;
+    }
+    site-toaster:not([data-instant]) .action span {
+      transition: background-color 140ms ease;
+    }
+    .notice button:active:not(:focus-visible) {
+      transform: scale(0.97);
+    }
+  }
+  @media (forced-colors: active) {
+    .card::before {
+      outline: 1px solid CanvasText;
+    }
+  }
+  @media print {
+    site-toaster {
+      display: none;
+    }
+  }
+</style>
+
+<script>
+  import '~/components/toaster';
+</script>

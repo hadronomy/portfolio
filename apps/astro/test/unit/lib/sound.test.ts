@@ -78,6 +78,25 @@ test('scrubbing skips excess ticks and leaves the reset audible', async () => {
   expect(renderToBuffer).toHaveBeenCalledTimes(2);
 });
 
+test('a burst of matching results plays once, but a different result interrupts', async () => {
+  const { play, soundStatus } = await import('~/lib/sound');
+  const clock = vi.spyOn(performance, 'now').mockReturnValue(0);
+  soundStatus.set('on');
+  play('success');
+  clock.mockReturnValue(120);
+  play('success');
+  expect(ensureReady).toHaveBeenCalledOnce();
+  clock.mockReturnValue(221);
+  play('success');
+  play('error');
+  play('error');
+  play('action');
+  play('dismiss');
+  play('dismiss');
+  expect(ensureReady).toHaveBeenCalledTimes(5);
+  expect(renderToBuffer).toHaveBeenCalledTimes(4);
+});
+
 test('hiding the page cancels pending cues and suppresses background jobs', async () => {
   const { play, toggleSound } = await import('~/lib/sound');
   toggleSound();
