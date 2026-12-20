@@ -1,0 +1,221 @@
+.portrait:has(.presence) #presence-dot {
+  visibility: hidden;
+}
+
+.presence {
+  position: absolute;
+  left: calc(100% - 8px);
+  top: calc(100% - 4px);
+  translate: -50% -50%;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  touch-action: pan-y pinch-zoom;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  cursor: pointer;
+}
+
+.presence:focus-visible {
+  outline: 1.5px solid hsl(var(--foreground));
+  outline-offset: -1px;
+}
+
+.presence-body {
+  transform-origin: 50% 70%;
+  pointer-events: none;
+  position: relative;
+  width: 36px;
+  height: 36px;
+}
+.presence-ring,
+.presence-head,
+.presence-features,
+.presence-eyes {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+}
+.presence-ring {
+  background: hsl(var(--background));
+}
+.presence-head {
+  background: currentColor;
+}
+/* The status hue stays visible through every expression. */
+.presence-head::before,
+.presence-head::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  opacity: 0;
+}
+.presence-head::before {
+  background: #ffeb99;
+}
+.presence-head::after {
+  background: #508eae;
+}
+.presence:is([data-face='curious'], [data-face='awake']) .presence-head::before {
+  opacity: 0.13;
+}
+.presence:is([data-blush='true'], [data-face='shy']) .presence-head::before {
+  opacity: 0.2;
+}
+.presence[data-face='drowsy'] .presence-head::after {
+  opacity: 0.18;
+}
+.presence[data-face='sleep'] .presence-head::after {
+  opacity: 0.34;
+}
+.presence-features {
+  z-index: 1;
+  color: #0a1610;
+}
+.presence-eye :is(path, ellipse, circle) {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.presence-closed {
+  opacity: 0;
+  transform: scaleY(0.1);
+}
+.presence-eye[data-closed='true'] .presence-open {
+  opacity: 0;
+  transform: scale(1.3, 0.1);
+}
+.presence-eye[data-closed='true'] .presence-closed {
+  opacity: 1;
+  transform: scaleY(1);
+}
+.presence[data-face='press'] .presence-open {
+  transform: scale(1.1, 0.26);
+}
+.presence-catchlight {
+  opacity: 0;
+}
+.presence[data-face='curious'] .presence-catchlight {
+  opacity: 0.92;
+}
+.presence[data-face='curious'] .presence-open {
+  transform: scale(1.12, 1.07);
+}
+.presence[data-face='shy'] .presence-open {
+  transform: scale(1.04, 0.76);
+}
+.presence[data-face='shy'] .presence-blush {
+  transform: scale(0.9);
+  opacity: 0.88;
+}
+.presence[data-face='drowsy'] .presence-open {
+  transform: translateY(0.9px) scale(1.1, 0.4);
+}
+.presence[data-face='sleep'] .presence-open {
+  opacity: 0;
+  transform: scale(1.45, 0.2);
+}
+.presence[data-face='sleep'] .presence-closed {
+  opacity: 1;
+  transform: translateY(-0.4px) scale(0.91, -0.45);
+}
+.presence[data-face='awake'] .presence-open {
+  transform: scale(1.45, 0.74);
+}
+.presence-blush {
+  transform: scale(0.7);
+  opacity: 0;
+}
+.presence[data-blush='true'] .presence-blush {
+  transform: scale(1);
+  opacity: 0.9;
+}
+.presence-sprout,
+.presence-glint,
+.presence-heart {
+  position: absolute;
+  opacity: 0;
+}
+.presence-sprout {
+  left: 6px;
+  top: -17px;
+  transform-origin: 50% 100%;
+  transform: rotate(28deg) scale(0.06);
+}
+.presence[data-face='sprout'] .presence-sprout {
+  transform: rotate(-4deg) scale(1);
+  opacity: 1;
+}
+.presence-glint {
+  top: -6px;
+  right: -1px;
+  transform: translate(-4px, 4px) scale(0.4);
+}
+.presence[data-face='wink'] .presence-glint {
+  opacity: 1;
+  transform: none;
+}
+.presence[data-face='wink'] .presence-features {
+  rotate: -9deg;
+}
+.presence-heart {
+  left: -16px;
+  top: 23px;
+  transform: rotate(-16deg);
+}
+.presence:is([data-face='love'], [data-face='thanks']) .presence-heart {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .presence[data-instant='false'] {
+    & .presence-head::before,
+    & .presence-head::after {
+      transition: opacity 240ms ease-out;
+    }
+    & .presence-catchlight {
+      transition: opacity 100ms ease-out;
+    }
+    & .presence-eye path,
+    & .presence-blush,
+    & .presence-glint,
+    & .presence-sprout {
+      transition:
+        transform 160ms cubic-bezier(0.23, 1, 0.32, 1),
+        opacity 100ms ease-out;
+    }
+    & .presence-features {
+      transition: rotate 160ms cubic-bezier(0.23, 1, 0.32, 1);
+    }
+    & .presence-eye path {
+      transition-duration: 125ms, 75ms;
+    }
+    &[data-face='drowsy'] .presence-open {
+      transition: transform 460ms ease-in-out;
+    }
+    &[data-face='sleep'] .presence-eye path {
+      transition-duration: 240ms, 170ms;
+    }
+    &[data-face='sprout'] .presence-sprout {
+      transition:
+        transform 380ms cubic-bezier(0.2, 1.65, 0.32, 1),
+        opacity 90ms ease-out;
+    }
+    &[data-face='wink'] .presence-glint {
+      transition-delay: 90ms;
+    }
+    &:is([data-face='love'], [data-face='thanks']) .presence-heart {
+      animation: presence-heart 940ms both;
+    }
+  }
+}
+
+@keyframes presence-heart {
+  0% { opacity: 0; transform: translate(8px, -2px) rotate(6deg) scale(0.2); }
+  24% { opacity: 1; transform: translate(-1px, 1px) rotate(-17deg) scale(1.08); }
+  62% { opacity: 1; transform: translate(-6px, -1px) rotate(-8deg) scale(1); }
+  100% { opacity: 0; transform: translate(-11px, -5px) rotate(-16deg) scale(0.7); }
+}

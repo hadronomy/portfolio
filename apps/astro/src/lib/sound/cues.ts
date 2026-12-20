@@ -87,6 +87,13 @@ const noticeCues = {
 
 export const cues = {
   ...noticeCues,
+  hello: [knock(465, 0.034), note(784, 0.024, 0.014, 0.076)],
+  giggle: [knock(523, 0.026), note(880, 0.021, 0.012, 0.085)],
+  bloom: [
+    knock(392, 0.031),
+    note(659, 0.024, 0.012, 0.1),
+    note(988, 0.021, 0.074, 0.14),
+  ],
   enable: [
     knock(392),
     note(587, 0.047, 0.012, 0.108),

@@ -13,13 +13,7 @@ export interface StatusLook {
   label: string;
   /** The dot's fill. */
   dot: string;
-  /**
-   * Whether the dot animates at all.
-   *
-   * An absence should not blink at you. `offline` renders as the plain dot the
-   * server draws and nothing hydrates over it, which is the same path a touch
-   * device or reduced motion already takes.
-   */
+  /** Offline keeps the plain status dot, with no gestures. */
   alive: boolean;
 }
 

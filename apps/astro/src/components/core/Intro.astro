@@ -45,7 +45,7 @@ const badgeMask = `url("data:image/svg+xml,${encodeURIComponent(
         aria-hidden="true"></span>
 
       <span class="sr-only">{look.label}</span>
-      <Presence look={look} client:idle />
+      {look.alive && <Presence look={look} client:only="react" />}
     </div>
 
     <div class="identity">
